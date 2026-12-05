@@ -1,5 +1,9 @@
 package com.biciclo.domain.usuario;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.biciclo.common.enums.Role;
 import com.biciclo.domain.usuario.dto.AlterarRoleRequest;
 import com.biciclo.domain.usuario.dto.UsuarioResponse;
@@ -18,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
+@Tag(name = "Admin - Usuários")
 @RequestMapping("/api/v1/admin/usuarios")
 @PreAuthorize("hasRole('ADMIN')")
 public class UsuarioAdminController {
@@ -28,11 +33,18 @@ public class UsuarioAdminController {
         this.service = service;
     }
 
+    @Operation(summary = "Lista usuários (ADMIN)",
+            description = "Filtro opcional por perfil.")
     @GetMapping
-    public List<UsuarioResponse> listar(@RequestParam(required = false) Role role) {
+    public List<UsuarioResponse> listar(@Parameter(description = "Filtra por perfil; vazio traz todos") @RequestParam(required = false) Role role) {
         return service.listar(role);
     }
 
+    @Operation(summary = "Altera o perfil de um usuário entre CYCLIST e ADMIN (ADMIN)",
+            description = "Parceiros não podem ser alterados, e o admin não pode tirar o próprio acesso.")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "404", description = "Usuário não encontrado")
+    @ApiResponse(responseCode = "422", description = "Alteração não permitida pela regra de negócio")
     @PatchMapping("/{id}/role")
     public UsuarioResponse alterarRole(@PathVariable String id,
                                        @AuthenticationPrincipal UserPrincipal principal,

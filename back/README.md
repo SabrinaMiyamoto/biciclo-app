@@ -97,8 +97,13 @@ firebase deploy --only firestore
 
 4. **Acesse a documentação do Swagger:**
    ```text
-   http://localhost:8080/swagger-ui.html
+   http://localhost:8080/swagger-ui.html   (tela interativa)
+   http://localhost:8080/v3/api-docs       (especificação OpenAPI em JSON)
    ```
+   O Swagger abre sem login. Para testar rotas protegidas, chame
+   `POST /api/v1/auth/firebase` com o `idToken` do Firebase, copie o `token`
+   da resposta, clique em **Authorize** e cole só o token (sem `Bearer`).
+   O teste `OpenApiDocsTest` falha se alguma rota de controller ficar fora da documentação.
 
 ## 📂 Estrutura do projeto
 

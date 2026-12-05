@@ -1,5 +1,9 @@
 package com.biciclo.domain.pontointeresse;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.biciclo.domain.pontointeresse.dto.PoiRequest;
 import com.biciclo.domain.pontointeresse.dto.PoiResponse;
 import com.biciclo.domain.pontointeresse.osm.ImportacaoOsmResponse;
@@ -22,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Cadastro de pontos de interesse e importação do OpenStreetMap (ADMIN).
  */
 @RestController
+@Tag(name = "Admin - Pontos de interesse")
 @RequestMapping("/api/v1/admin/pois")
 @PreAuthorize("hasRole('ADMIN')")
 public class PoiAdminController {
@@ -34,23 +39,35 @@ public class PoiAdminController {
         this.importacaoOsmService = importacaoOsmService;
     }
 
+    @Operation(summary = "Detalhe de um POI, inclusive inativo (ADMIN)")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "404", description = "Ponto de interesse não encontrado")
     @GetMapping("/{id}")
     public PoiResponse buscar(@PathVariable String id) {
         return service.buscar(id);
     }
 
+    @Operation(summary = "Cadastra um POI (ADMIN)")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public PoiResponse criar(@Valid @RequestBody PoiRequest request) {
         return service.criar(request);
     }
 
+    @Operation(summary = "Edita um POI (ADMIN)",
+            description = "Aceita ativo=true para reativar um POI desativado.")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "404", description = "Ponto de interesse não encontrado")
     @PutMapping("/{id}")
     public PoiResponse atualizar(@PathVariable String id, @Valid @RequestBody PoiRequest request) {
         return service.atualizar(id, request);
     }
 
     /** Soft delete: o POI deixa de aparecer na busca pública. */
+    @Operation(summary = "Desativa um POI (ADMIN)",
+            description = "Soft delete: o POI deixa de aparecer na busca pública.")
+    @ApiResponse(responseCode = "204", description = "POI desativado")
+    @ApiResponse(responseCode = "404", description = "Ponto de interesse não encontrado")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void desativar(@PathVariable String id) {
@@ -61,8 +78,12 @@ public class PoiAdminController {
      * Importa bicicletários, oficinas, pontos de apoio e terminais do OSM.
      * Com forcar=true ignora o cache de 24 h e consulta a Overpass agora.
      */
+    @Operation(summary = "Importa POIs do OpenStreetMap (ADMIN)",
+            description = "Consulta a Overpass API na região configurada (OVERPASS_BBOX). O resultado fica 24 h em cache no Redis; forcar=true ignora o cache.")
+    @ApiResponse(responseCode = "200", description = "OK")
+    @ApiResponse(responseCode = "503", description = "Overpass API indisponível")
     @PostMapping("/importar-osm")
-    public ImportacaoOsmResponse importarOsm(@RequestParam(defaultValue = "false") boolean forcar) {
+    public ImportacaoOsmResponse importarOsm(@Parameter(description = "true ignora o cache de 24 h e consulta a Overpass agora") @RequestParam(defaultValue = "false") boolean forcar) {
         return importacaoOsmService.importar(forcar);
     }
 }
