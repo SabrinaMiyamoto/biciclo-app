@@ -146,6 +146,45 @@ export interface ImportacaoOsm {
   ignorados: number;
 }
 
+/** O que está sendo avaliado: um ponto do Biciclo ou uma oficina do Google (placeId). */
+export type TipoAlvoAvaliacao = 'POI' | 'OFICINA';
+
+export interface AvaliacaoRequest {
+  alvoTipo: TipoAlvoAvaliacao;
+  alvoId: string;
+  nota: number; // 1 a 5
+  comentario?: string;
+}
+
+export interface Avaliacao {
+  id: string;
+  alvoTipo: TipoAlvoAvaliacao;
+  alvoId: string;
+  usuarioId: string;
+  nomeUsuario?: string;
+  nota: number;
+  comentario?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/** GET /avaliacoes: média (null sem avaliações), total e as 50 mais recentes. */
+export interface AvaliacoesResumo {
+  alvoTipo: TipoAlvoAvaliacao;
+  alvoId: string;
+  media: number | null;
+  total: number;
+  avaliacoes: Avaliacao[];
+}
+
+/** Filtros de GET /admin/pois (todos opcionais). */
+export interface FiltroPoisAdmin {
+  ativo?: boolean;
+  tipo?: TipoPoi;
+  origem?: 'MANUAL' | 'OSM';
+  busca?: string;
+}
+
 /** Corpo de erro padronizado da API. */
 export interface ApiError {
   timestamp: string;

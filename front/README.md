@@ -9,14 +9,14 @@ pelo servidor público do FOSSGIS (routing.openstreetmap.de), clima Open-Meteo e
 | Rota | Quem vê | O que faz | Endpoints |
 |---|---|---|---|
 | `/` | todos | Início + clima atual | Open-Meteo |
-| `/mapa` | todos | Traça rota de bicicleta, mostra pontos de apoio por tipo e (logado) lista oficinas do Google | `GET /pois`, `GET /oficinas` |
+| `/mapa` | todos (avaliar só ciclista) | Traça rota de bicicleta (a partida pode ser a localização atual, pelo botão "Usar minha localização"), mostra pontos de apoio por tipo e (logado) lista oficinas do Google. Clicar num ponto ou oficina abre as avaliações | `GET /pois`, `GET /oficinas`, `GET/PUT/DELETE /avaliacoes` |
 | `/entrar` | todos | Login e cadastro (e-mail/senha ou Google), ciclista ou parceiro | `/auth/firebase`, `/auth/register` |
 | `/recompensas` | todos (resgate só ciclista) | Catálogo, resgate e "Meus cupons" | `/recompensas`, `/resgatar`, `/cupons/meus` |
 | `/pedalar` | ciclista | Grava o trajeto pelo GPS e envia; lista "Meus trajetos" | `/trajetos`, `/trajetos/mine` |
 | `/alertas` | ciclista | Marca um problema no mapa e envia; lista os seus | `/alertas-infraestrutura`, `/minhas` |
-| `/perfil` | logado | Dados, saldo e extrato de pontos | `/usuarios/me`, `/me/extrato` |
+| `/perfil` | logado | Dados, saldo, extrato de pontos e (ciclista) "Minhas avaliações" | `/usuarios/me`, `/me/extrato`, `/avaliacoes/minhas` |
 | `/parceiro` | parceiro, admin | Cadastrar/editar/desativar recompensas; validar cupom (só parceiro) | `/recompensas/minhas`, `/cupons/validar` |
-| `/admin` | admin | Moderar alertas, CRUD de pontos + importar do OSM, mudar perfil de usuários | `/admin/**` |
+| `/admin` | admin | Moderar alertas, CRUD de pontos com lista de todos (inclusive desativados), filtros e reativar, importar do OSM, mudar perfil de usuários | `/admin/**` (`GET /admin/pois`, `POST /admin/pois/{id}/reativar`) |
 
 ## Como rodar
 
@@ -79,6 +79,18 @@ src/app/
 src/environments/environment.ts   URL da API, config do Firebase, simulação de trajeto
 ```
 
+## Botão "Baixar o app"
+
+Fica no menu do topo e na página inicial. Funciona de dois jeitos, escolhidos em `src/environments/environment.ts`:
+
+- `app.downloadUrl: ''` (padrão): o próprio site é instalado como app (PWA), de graça e sem loja.
+  No Chrome, Edge e Android abre a janela "Instalar"; no iPhone, e quando o navegador não oferece a janela,
+  aparece o passo a passo. O app instalado abre em tela cheia com o ícone do Biciclo.
+  Arquivos: `public/manifest.webmanifest`, `public/sw.js`, `public/icons/`.
+- `app.downloadUrl: 'https://...'`: o botão abre esse link (um `.apk`, a página na Play Store etc.).
+
+A instalação só funciona em `localhost` ou em HTTPS (a Vercel já é HTTPS). Dentro do app instalado o botão some.
+
 ## Decisões e limitações desta primeira versão
 
 - **Simular trajeto**: o botão em `/pedalar` envia um passeio fictício de ~2 km para testar sem sair
@@ -91,5 +103,5 @@ src/environments/environment.ts   URL da API, config do Firebase, simulação de
 - **Endereços**: a busca continua no Nominatim (grátis), para não precisar ativar a Geocoding API do Google.
 - **Oficinas do Google**: só aparecem se a API tiver `GOOGLE_PLACES_API_KEY` (sem ela a API responde 503 e o botão some). Pelos termos do Google, o app mostra "Dados: Google Maps", abre o lugar pelo `googleMapsUrl` e não guarda os resultados. Atenção: a Places API exige conta de faturamento (cartão) no Google Cloud.
 - **Tipos de alerta** (BURACO, ILUMINACAO...) são sugestões: a API aceita qualquer texto.
-- **Avaliações** do protótipo não foram trazidas: a API ainda não tem esse endpoint.
+- **Avaliações**: uma por ciclista em cada ponto ou oficina; enviar de novo substitui a anterior. Oficinas do Google são avaliadas pelo `placeId` (não guardamos dados do Google). Em "Minhas avaliações" aparece só o tipo do local, porque a API não devolve o nome.
 - O nome da recompensa em "Meus cupons" vem do catálogo; cupons de recompensas já inativas aparecem como "Recompensa".

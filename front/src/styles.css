@@ -158,3 +158,38 @@ textarea { height: auto; padding: 10px 12px; resize: vertical; }
 .atribuicao-google { font-size: 11px; color: #5f6368; margin: 8px 0 0; text-align: right; }
 .mapa-popup { white-space: pre-line; font-size: 13px; color: var(--ink); max-width: 220px; }
 .mapa-aviso { padding: 40px 24px; text-align: center; color: var(--muted); font-size: 14px; }
+
+/* Botão "Baixar o app" e passo a passo */
+.nav-baixar { background: transparent; border: 1px solid var(--green); color: var(--green); border-radius: 4px; padding: 9px 12px;
+  font-size: 13px; font-weight: 700; cursor: pointer; }
+.nav-baixar:hover { background: #edf1e4; }
+.modal-fundo { position: fixed; inset: 0; background: rgba(23, 63, 44, 0.45); display: grid; place-items: center; z-index: 2000; padding: 20px; }
+.modal { max-width: 420px; width: 100%; }
+.modal ol { padding-left: 20px; line-height: 1.7; font-size: 14px; }
+
+/* Avaliações */
+.avaliacoes { margin-top: 18px; padding: 16px; background: white; border: 1px solid #e4e8dc; }
+.avaliacoes-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.avaliacoes-topo h3 { font-size: 16px; margin: 4px 0 0; }
+.avaliacoes-topo .link { text-decoration: none; font-size: 16px; }
+.avaliacoes .media { font-size: 13px; margin: 10px 0; }
+.estrelas { color: #d9a12b; letter-spacing: 1px; margin-right: 6px; }
+.seletor-estrelas { display: flex; gap: 2px; margin: 6px 0; }
+.seletor-estrelas button { background: none; border: 0; font-size: 26px; line-height: 1; color: #d6dccf; cursor: pointer; padding: 0 2px; }
+.seletor-estrelas button.ativa { color: #d9a12b; }
+.avaliar textarea { width: 100%; height: auto; box-sizing: border-box; font: inherit; font-size: 13px; padding: 8px; border: 1px solid #cbd4c6; margin-bottom: 8px; resize: vertical; }
+.lista-avaliacoes { list-style: none; padding: 0; margin: 12px 0 0; max-height: 260px; overflow-y: auto; }
+.lista-avaliacoes li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.lista-avaliacoes small { color: var(--muted); margin-left: 6px; }
+.lista-avaliacoes p { margin: 4px 0; }
+.oficinas .link { font-size: 12px; margin-top: 4px; }
+
+/* Lista de pontos no admin */
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.filtros select, .filtros input { height: 40px; width: auto; }
+.filtros input { flex: 1; min-width: 180px; }
+.tabela tr.inativo td { color: var(--muted); background: #f6f6f2; }
+.tabela .acoes { white-space: nowrap; }
+.tabela .acoes .link + .link { margin-left: 12px; }
+.usar-local { display: block; margin: 8px 0 0; font-size: 13px; text-decoration: none; }
+.usar-local:disabled { opacity: 0.6; cursor: wait; }

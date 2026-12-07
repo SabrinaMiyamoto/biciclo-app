@@ -25,6 +25,14 @@ export const environment = {
   },
   /** Mostra o botão "Simular trajeto" para testar sem sair pedalando. Use false na versão final. */
   permitirSimulacao: true,
+  /**
+   * Botão "Baixar o app".
+   * - Vazio (''): o próprio site é instalado como app (PWA), de graça e sem loja.
+   * - Preenchido: o botão abre este link (ex.: um .apk no Google Drive/GitHub Releases ou a página na Play Store).
+   */
+  app: {
+    downloadUrl: '',
+  },
   /** Centro padrão do mapa (Florianópolis). */
   centro: { latitude: -27.5954, longitude: -48.548 },
 };

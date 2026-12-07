@@ -4,8 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ApiService, mensagemErro } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { Alerta, NOMES_POI, NOMES_ROLE, Poi, PoiRequest, Role, StatusAlerta, TipoPoi, Usuario } from '../core/models';
-import { MapaBiciclo, limpar } from '../shared/mapa';
+import { Alerta, FiltroPoisAdmin, NOMES_POI, NOMES_ROLE, Poi, PoiRequest, Role, StatusAlerta, TipoPoi, Usuario } from '../core/models';
+import { EMOJI_POI, MapaBiciclo, limpar } from '../shared/mapa';
 
 type Aba = 'alertas' | 'pois' | 'usuarios';
 
@@ -70,7 +70,11 @@ type Aba = 'alertas' | 'pois' | 'usuarios';
             <p class="form-note">Local: {{ poi.latitude.toFixed(5) }}, {{ poi.longitude.toFixed(5) }} (clique no mapa para mudar)</p>
             <button class="button button-primary full">{{ poiEditando() ? 'Salvar' : 'Cadastrar' }} <span>→</span></button>
             @if (poiEditando()) {
-              <button type="button" class="button button-ghost full" (click)="desativarPoi()">Desativar ponto</button>
+              @if (poi.ativo === false) {
+                <button type="button" class="button button-ghost full" (click)="reativarPoi(poiEditando()!)">Reativar ponto</button>
+              } @else {
+                <button type="button" class="button button-ghost full" (click)="desativarPoi()">Desativar ponto</button>
+              }
               <button type="button" class="button button-ghost full" (click)="novoPoi()">Cancelar</button>
             }
             <hr />
@@ -81,6 +85,47 @@ type Aba = 'alertas' | 'pois' | 'usuarios';
           </form>
           <div class="map-wrap"><div #mapa class="mapa"></div></div>
         </div>
+
+        <h3 class="subtitulo">Todos os pontos ({{ pois().length }})</h3>
+        <form class="filtros" (ngSubmit)="carregarPois()">
+          <select name="fativo" [(ngModel)]="filtroAtivo" (ngModelChange)="carregarPois()" aria-label="Situação">
+            <option value="">Ativos e desativados</option>
+            <option value="true">Só ativos</option>
+            <option value="false">Só desativados</option>
+          </select>
+          <select name="ftipo" [(ngModel)]="filtroPoi.tipo" (ngModelChange)="carregarPois()" aria-label="Tipo">
+            <option [ngValue]="undefined">Todos os tipos</option>
+            @for (t of tiposPoi; track t) { <option [ngValue]="t">{{ nomesPoi[t] }}</option> }
+          </select>
+          <select name="forigem" [(ngModel)]="filtroPoi.origem" (ngModelChange)="carregarPois()" aria-label="Origem">
+            <option [ngValue]="undefined">Qualquer origem</option>
+            <option value="MANUAL">Cadastro manual</option>
+            <option value="OSM">OpenStreetMap</option>
+          </select>
+          <input name="fbusca" [(ngModel)]="filtroPoi.busca" placeholder="Buscar na descrição" />
+          <button class="button button-ghost">Filtrar</button>
+        </form>
+        <table class="tabela">
+          <thead><tr><th>Tipo</th><th>Descrição</th><th>Origem</th><th>Situação</th><th></th></tr></thead>
+          <tbody>
+            @for (p of pois(); track p.id) {
+              <tr [class.inativo]="p.ativo === false">
+                <td>{{ nomesPoi[p.tipo] }}</td>
+                <td>{{ p.descricao }} @if (p.capacidade) { <small class="muted">({{ p.capacidade }} vagas)</small> }</td>
+                <td>{{ p.origem === 'OSM' ? 'OpenStreetMap' : 'Manual' }}</td>
+                <td>{{ p.ativo === false ? 'Desativado' : 'Ativo' }}</td>
+                <td class="acoes">
+                  <button type="button" class="link" (click)="editarPoi(p, true)">Editar</button>
+                  @if (p.ativo === false) {
+                    <button type="button" class="link" (click)="reativarPoi(p.id)">Reativar</button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="muted">Nenhum ponto com esses filtros.</td></tr>
+            }
+          </tbody>
+        </table>
       </div>
 
       <!-- USUÁRIOS -->
@@ -125,6 +170,10 @@ export class Admin implements OnInit, AfterViewInit, OnDestroy {
   protected poi: PoiRequest = this.poiVazio();
   protected poiEditando = signal<string | null>(null);
   protected importando = signal(false);
+  /** Lista do admin: inclui desativados e não tem limite de raio (GET /admin/pois). */
+  protected pois = signal<Poi[]>([]);
+  protected filtroPoi: FiltroPoisAdmin = {};
+  protected filtroAtivo: '' | 'true' | 'false' = '';
   protected roles = Object.keys(NOMES_ROLE) as Role[];
   protected nomesRole = NOMES_ROLE;
   protected usuarios = signal<Usuario[]>([]);
@@ -141,7 +190,6 @@ export class Admin implements OnInit, AfterViewInit, OnDestroy {
         this.poi.longitude = p.lng;
         this.marcadorNovo = m.mover(this.marcadorNovo, p, '＋', '#c77b45');
       });
-      m?.aoMover(() => this.aba() === 'pois' && this.carregarPois());
     });
   }
 
@@ -153,7 +201,7 @@ export class Admin implements OnInit, AfterViewInit, OnDestroy {
     this.aba.set(a);
     this.msg.set('');
     if (a === 'pois') {
-      this.mapaPronto?.then(() => this.carregarPois());
+      this.carregarPois();
     }
     if (a === 'usuarios') this.tentar(async () => this.usuarios.set(await firstValueFrom(this.api.adminUsuarios())));
   }
@@ -211,6 +259,15 @@ export class Admin implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  reativarPoi(id: string) {
+    this.tentar(async () => {
+      await firstValueFrom(this.api.adminReativarPoi(id));
+      this.msg.set('Ponto reativado: ele volta a aparecer no mapa público.');
+      if (this.poiEditando() === id) this.poi.ativo = true;
+      await this.carregarPois();
+    });
+  }
+
   importarOsm() {
     this.importando.set(true);
     this.tentar(async () => {
@@ -220,26 +277,43 @@ export class Admin implements OnInit, AfterViewInit, OnDestroy {
     }).finally(() => this.importando.set(false));
   }
 
-  private editarPoi(p: Poi) {
+  editarPoi(p: Poi, centralizar = false) {
     this.poiEditando.set(p.id);
-    this.poi = { tipo: p.tipo, descricao: p.descricao, latitude: p.latitude, longitude: p.longitude, capacidade: p.capacidade ?? null, ativo: true };
-    if (this.mapa) this.marcadorNovo = this.mapa.mover(this.marcadorNovo, { lat: p.latitude, lng: p.longitude }, '＋', '#c77b45');
+    // Mantém a situação atual: salvar um ponto desativado não o reativa sem querer.
+    this.poi = { tipo: p.tipo, descricao: p.descricao, latitude: p.latitude, longitude: p.longitude, capacidade: p.capacidade ?? null, ativo: p.ativo ?? true };
+    const pos = { lat: p.latitude, lng: p.longitude };
+    if (this.mapa) {
+      this.marcadorNovo = this.mapa.mover(this.marcadorNovo, pos, '＋', '#c77b45');
+      if (centralizar) this.mapa.centralizar(pos, 17);
+    }
+    if (centralizar) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  private async carregarPois() {
+  async carregarPois() {
+    await this.tentar(async () => {
+      const filtro: FiltroPoisAdmin = {
+        ...this.filtroPoi,
+        busca: this.filtroPoi.busca?.trim() || undefined,
+        ativo: this.filtroAtivo === '' ? undefined : this.filtroAtivo === 'true',
+      };
+      this.pois.set(await firstValueFrom(this.api.adminPois(filtro)));
+      await this.mapaPronto;
+      this.desenharPois();
+    });
+  }
+
+  /** Desativados aparecem em cinza no mapa. */
+  private desenharPois() {
     const mapa = this.mapa;
     if (!mapa) return;
-    const c = mapa.centro();
-    await this.tentar(async () => {
-      const pois = await firstValueFrom(this.api.poisProximos(c.lat, c.lng, 5000));
-      limpar(this.camada);
-      for (const p of pois) {
-        this.camada.push(mapa.marcadorPoi({ lat: p.latitude, lng: p.longitude }, p.tipo, {
-          titulo: p.descricao,
-          aoClicar: () => this.editarPoi(p),
-        }));
-      }
-    });
+    limpar(this.camada);
+    for (const p of this.pois()) {
+      const pos = { lat: p.latitude, lng: p.longitude };
+      const op = { titulo: p.descricao + (p.ativo === false ? ' (desativado)' : ''), aoClicar: () => this.editarPoi(p) };
+      this.camada.push(p.ativo === false
+        ? mapa.marcador(pos, EMOJI_POI[p.tipo] ?? '📍', '#c9cfc4', op)
+        : mapa.marcadorPoi(pos, p.tipo, op));
+    }
   }
 
   private async carregarAlertas() {

@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { environment } from '../../environments/environment';
+import { BotaoBaixarApp } from '../shared/botao-baixar-app';
 
 interface Clima { temp: number; vento: number; descricao: string; icone: string }
 
@@ -18,7 +19,7 @@ const CLIMA: [number[], string, string][] = [
 
 @Component({
   selector: 'app-inicio',
-  imports: [RouterLink],
+  imports: [RouterLink, BotaoBaixarApp],
   template: `
     <section class="hero">
       <div class="hero-content">
@@ -32,6 +33,7 @@ const CLIMA: [number[], string, string][] = [
           } @else if (auth.role() === 'CYCLIST') {
             <a class="button button-ghost" routerLink="/pedalar">Começar a pedalar</a>
           }
+          <app-botao-baixar-app classe="button button-ghost" />
         </div>
       </div>
       <div class="weather-card">

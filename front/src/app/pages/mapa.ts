@@ -2,12 +2,13 @@ import { AfterViewInit, Component, ElementRef, OnDestroy, inject, signal, viewCh
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ApiService, mensagemErro } from '../core/api.service';
-import { NOMES_POI, Oficina, Poi, TipoPoi } from '../core/models';
+import { NOMES_POI, Oficina, Poi, TipoAlvoAvaliacao, TipoPoi } from '../core/models';
 import { AuthService } from '../core/auth.service';
 import { DecimalPipe } from '@angular/common';
 import { environment } from '../../environments/environment';
 import { DistanciaPipe, DuracaoPipe } from '../shared/formatos';
 import { Coord, MapaBiciclo, buscarEndereco, distanciaMetros, limpar } from '../shared/mapa';
+import { Avaliacoes } from '../shared/avaliacoes';
 
 /**
  * Rota de bicicleta pelo servidor público do FOSSGIS (o mesmo usado no openstreetmap.org),
@@ -17,7 +18,7 @@ const ROTEADOR = 'https://routing.openstreetmap.de/routed-bike/route/v1/driving'
 
 @Component({
   selector: 'app-mapa',
-  imports: [FormsModule, DecimalPipe, DistanciaPipe, DuracaoPipe],
+  imports: [FormsModule, DecimalPipe, DistanciaPipe, DuracaoPipe, Avaliacoes],
   template: `
     <section class="section">
       <div class="section-heading">
@@ -28,7 +29,10 @@ const ROTEADOR = 'https://routing.openstreetmap.de/routed-bike/route/v1/driving'
         <div class="route-panel">
           <form (ngSubmit)="tracar()">
             <label for="origem">Ponto de partida</label>
-            <input id="origem" name="origem" [(ngModel)]="origem" placeholder="Ex.: Beira-Mar Norte" required />
+            <input id="origem" name="origem" [ngModel]="origem" (ngModelChange)="digitarOrigem($event)" placeholder="Ex.: Beira-Mar Norte" required />
+            <button type="button" class="link usar-local" (click)="usarMinhaLocalizacao()" [disabled]="localizando()">
+              📍 {{ localizando() ? 'Buscando sua localização...' : 'Usar minha localização' }}
+            </button>
             <label for="destino">Destino</label>
             <input id="destino" name="destino" [(ngModel)]="destino" placeholder="Ex.: Lagoa da Conceição" required />
             <button class="button button-primary full" [disabled]="carregando()">
@@ -49,7 +53,11 @@ const ROTEADOR = 'https://routing.openstreetmap.de/routed-bike/route/v1/driving'
             }
           </div>
           <button type="button" class="button button-ghost full" (click)="carregarPois()">Buscar pontos nesta área</button>
-          <p class="form-note">{{ pois().length }} ponto(s) num raio de 5 km do centro do mapa.</p>
+          <p class="form-note">{{ pois().length }} ponto(s) num raio de 5 km do centro do mapa. Clique num ponto para ver e dar avaliações.</p>
+
+          @if (selecionado(); as sel) {
+            <app-avaliacoes [alvoTipo]="sel.tipo" [alvoId]="sel.id" [titulo]="sel.titulo" (fechar)="selecionado.set(null)" />
+          }
 
           @if (auth.logado() && oficinasDisponivel()) {
             <button type="button" class="button button-ghost full" (click)="carregarOficinas()">Oficinas de bicicleta por perto</button>
@@ -59,6 +67,7 @@ const ROTEADOR = 'https://routing.openstreetmap.de/routed-bike/route/v1/driving'
                   <li>
                     <a [href]="o.googleMapsUrl" target="_blank" rel="noopener"><strong>{{ o.nome }}</strong></a>
                     <small>{{ o.endereco }}</small>
+                    <button type="button" class="link" (click)="selecionar('OFICINA', o.placeId, o.nome)">Avaliações no Biciclo</button>
                     <small>
                       @if (o.nota) { ★ {{ o.nota | number: '1.1-1' }} ({{ o.totalAvaliacoes ?? 0 }}) · }
                       @if (o.abertoAgora === true) { Aberta agora } @else if (o.abertoAgora === false) { Fechada agora }
@@ -93,9 +102,15 @@ export class Mapa implements AfterViewInit, OnDestroy {
   /** Resultados do Google ficam só na memória da tela (termos do Google: não guardar). */
   protected oficinas = signal<Oficina[]>([]);
   protected origem = '';
+  /** Preenchida pelo botão "Usar minha localização"; vale como partida enquanto o texto não for editado. */
+  protected minhaPosicao = signal<Coord | null>(null);
+  protected localizando = signal(false);
+  private marcadorEu: google.maps.marker.AdvancedMarkerElement | null = null;
   protected destino = '';
   protected carregando = signal(false);
   protected msg = signal('');
+  /** Ponto ou oficina com o painel de avaliações aberto. */
+  protected selecionado = signal<{ tipo: TipoAlvoAvaliacao; id: string; titulo: string } | null>(null);
   protected rota = signal<{ distancia: number; duracao: number; linhaReta: boolean } | null>(null);
 
   async ngAfterViewInit() {
@@ -108,7 +123,7 @@ export class Mapa implements AfterViewInit, OnDestroy {
   }
 
   private centro(): Coord {
-    return this.mapa?.centro() ?? { lat: environment.centro.latitude, lng: environment.centro.longitude };
+    return this.mapa?.centro() ?? this.minhaPosicao() ?? { lat: environment.centro.latitude, lng: environment.centro.longitude };
   }
 
   async carregarPois() {
@@ -133,6 +148,7 @@ export class Mapa implements AfterViewInit, OnDestroy {
           this.camadaOficinas.push(this.mapa.marcador({ lat: o.latitude, lng: o.longitude }, '🔧', '#c77b45', {
             titulo: o.nome,
             popup: `${o.nome}${o.endereco ? '\n' + o.endereco : ''}`,
+            aoClicar: () => this.selecionar('OFICINA', o.placeId, o.nome),
           }));
         }
       }
@@ -140,6 +156,47 @@ export class Mapa implements AfterViewInit, OnDestroy {
       if ((e as { status?: number }).status === 503) this.oficinasDisponivel.set(false);
       else this.msg.set(mensagemErro(e));
     }
+  }
+
+  selecionar(tipo: TipoAlvoAvaliacao, id: string, titulo: string) {
+    this.selecionado.set({ tipo, id, titulo });
+  }
+
+  digitarOrigem(texto: string) {
+    this.origem = texto;
+    this.minhaPosicao.set(null); // digitou outro endereço: deixa de usar o GPS
+  }
+
+  /** Pega a posição pelo GPS do navegador (só funciona em localhost ou HTTPS). */
+  usarMinhaLocalizacao() {
+    if (!('geolocation' in navigator)) {
+      this.msg.set('Este navegador não informa a localização.');
+      return;
+    }
+    this.localizando.set(true);
+    this.msg.set('');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        this.minhaPosicao.set(p);
+        this.origem = 'Minha localização';
+        this.localizando.set(false);
+        if (this.mapa) {
+          this.marcadorEu = this.mapa.mover(this.marcadorEu, p, '●', '#1a73e8');
+          this.mapa.centralizar(p, 15);
+        }
+        this.carregarPois();
+      },
+      (erro) => {
+        this.localizando.set(false);
+        this.msg.set(
+          erro.code === erro.PERMISSION_DENIED
+            ? 'Permissão de localização negada. Libere no cadeado ao lado do endereço do site e tente de novo.'
+            : 'Não foi possível obter sua localização. Confira se o GPS está ligado.',
+        );
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    );
   }
 
   alternar(t: TipoPoi) {
@@ -157,6 +214,7 @@ export class Mapa implements AfterViewInit, OnDestroy {
       this.camadaPois.push(this.mapa.marcadorPoi({ lat: p.latitude, lng: p.longitude }, p.tipo, {
         titulo: p.descricao,
         popup: `${NOMES_POI[p.tipo]}\n${p.descricao}${cap}`,
+        aoClicar: () => this.selecionar('POI', p.id, p.descricao),
       }));
     }
   }
@@ -166,7 +224,11 @@ export class Mapa implements AfterViewInit, OnDestroy {
     this.msg.set('');
     this.rota.set(null);
     try {
-      const [a, b] = await Promise.all([buscarEndereco(this.origem), buscarEndereco(this.destino)]);
+      const eu = this.minhaPosicao();
+      const [a, b] = await Promise.all([
+        eu ? Promise.resolve({ lat: eu.lat, lon: eu.lng, nome: 'Minha localização' }) : buscarEndereco(this.origem),
+        buscarEndereco(this.destino),
+      ]);
       if (!a || !b) {
         this.msg.set(`Não encontramos ${!a ? 'a partida' : 'o destino'} em Florianópolis.`);
         return;

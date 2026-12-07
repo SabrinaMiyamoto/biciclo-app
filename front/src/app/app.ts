@@ -2,10 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
 import { NOMES_ROLE } from './core/models';
+import { AjudaInstalar, BotaoBaixarApp } from './shared/botao-baixar-app';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, BotaoBaixarApp, AjudaInstalar],
   template: `
     <header class="topbar">
       <a class="brand" routerLink="/" (click)="menu.set(false)">
@@ -29,6 +30,7 @@ import { NOMES_ROLE } from './core/models';
             <a routerLink="/admin" routerLinkActive="ativo">Administração</a>
           }
         }
+        <app-botao-baixar-app />
         @if (auth.sessao(); as s) {
           <a routerLink="/perfil" routerLinkActive="ativo" class="nav-user">
             {{ s.nome || s.email }} <small>{{ nomes[s.role] }}</small>
@@ -40,6 +42,7 @@ import { NOMES_ROLE } from './core/models';
       </nav>
     </header>
     <main><router-outlet /></main>
+    <app-ajuda-instalar />
     <footer class="footer">
       <span>© 2026 Biciclo Floripa · Projeto acadêmico</span>
       <span>Mapa Google Maps · Clima Open-Meteo</span>

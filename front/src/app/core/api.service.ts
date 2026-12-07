@@ -2,8 +2,9 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '../../environments/environment';
 import {
-  Alerta, AlertaRequest, Cupom, Extrato, ImportacaoOsm, LoginResponse, Oficina, Poi, PoiRequest,
-  PontoTrajeto, Recompensa, RecompensaRequest, RegisterRequest, Role, StatusAlerta, Trajeto, Usuario,
+  Alerta, AlertaRequest, Avaliacao, AvaliacaoRequest, AvaliacoesResumo, Cupom, Extrato, FiltroPoisAdmin, ImportacaoOsm,
+  LoginResponse, Oficina, Poi, PoiRequest, PontoTrajeto, Recompensa, RecompensaRequest, RegisterRequest, Role, StatusAlerta,
+  TipoAlvoAvaliacao, Trajeto, Usuario,
 } from './models';
 
 /** Todas as chamadas à biciclo-api. O token JWT é colocado pelo authInterceptor. */
@@ -38,6 +39,24 @@ export class ApiService {
   oficinasProximas(latitude: number, longitude: number, raio = 3000) {
     const params = new HttpParams().set('latitude', latitude).set('longitude', longitude).set('raio', raio);
     return this.http.get<Oficina[]>(`${this.url}/oficinas`, { params });
+  }
+
+  // Avaliações de pontos (alvoId = id do POI) e oficinas (alvoId = placeId do Google)
+  /** Público: média, total e as 50 avaliações mais recentes. */
+  avaliacoes(alvoTipo: TipoAlvoAvaliacao, alvoId: string) {
+    const params = new HttpParams().set('alvoTipo', alvoTipo).set('alvoId', alvoId);
+    return this.http.get<AvaliacoesResumo>(`${this.url}/avaliacoes`, { params });
+  }
+  /** Só ciclista. Enviar de novo para o mesmo alvo substitui a avaliação anterior. */
+  avaliar(body: AvaliacaoRequest) {
+    return this.http.put<Avaliacao>(`${this.url}/avaliacoes`, body);
+  }
+  minhasAvaliacoes() {
+    return this.http.get<Avaliacao[]>(`${this.url}/avaliacoes/minhas`);
+  }
+  /** Autor da avaliação ou ADMIN. */
+  excluirAvaliacao(id: string) {
+    return this.http.delete<void>(`${this.url}/avaliacoes/${id}`);
   }
 
   // Trajetos
@@ -90,6 +109,17 @@ export class ApiService {
   adminStatusAlerta(id: string, status: StatusAlerta) {
     return this.http.patch<Alerta>(`${this.url}/admin/alertas/${id}/status`, { status });
   }
+  /** Todos os POIs, inclusive desativados, sem limite de raio. */
+  adminPois(filtro: FiltroPoisAdmin = {}) {
+    let params = new HttpParams();
+    for (const [k, v] of Object.entries(filtro)) {
+      if (v !== undefined && v !== null && v !== '') params = params.set(k, String(v));
+    }
+    return this.http.get<Poi[]>(`${this.url}/admin/pois`, { params });
+  }
+  adminPoi(id: string) {
+    return this.http.get<Poi>(`${this.url}/admin/pois/${id}`);
+  }
   adminCriarPoi(body: PoiRequest) {
     return this.http.post<Poi>(`${this.url}/admin/pois`, body);
   }
@@ -98,6 +128,9 @@ export class ApiService {
   }
   adminDesativarPoi(id: string) {
     return this.http.delete<void>(`${this.url}/admin/pois/${id}`);
+  }
+  adminReativarPoi(id: string) {
+    return this.http.post<Poi>(`${this.url}/admin/pois/${id}/reativar`, {});
   }
   adminImportarOsm(forcar = false) {
     return this.http.post<ImportacaoOsm>(`${this.url}/admin/pois/importar-osm`, {}, {
