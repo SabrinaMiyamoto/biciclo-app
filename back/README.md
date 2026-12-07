@@ -14,7 +14,7 @@ API REST do **Biciclo**, plataforma de mobilidade urbana por bicicleta com gamif
 
 | Ferramenta | Versão |
 | :--- | :--- |
-| **JDK** | 17+ (testado com 21) |
+| **JDK** | 17+ (testado com 21 e 25) |
 | **Maven** | 3.9+ |
 | **Firebase** | Projeto com Firestore e Auth habilitados |
 | **Redis** | 6+ (opcional, apenas cache) |
