@@ -97,8 +97,13 @@ firebase deploy --only firestore
 
 4. **Acesse a documentação do Swagger:**
    ```text
-   http://localhost:8080/swagger-ui.html
+   http://localhost:8080/swagger-ui.html   (tela interativa)
+   http://localhost:8080/v3/api-docs       (especificação OpenAPI em JSON)
    ```
+   O Swagger abre sem login. Para testar rotas protegidas, chame
+   `POST /api/v1/auth/firebase` com o `idToken` do Firebase, copie o `token`
+   da resposta, clique em **Authorize** e cole só o token (sem `Bearer`).
+   O teste `OpenApiDocsTest` falha se alguma rota de controller ficar fora da documentação.
 
 ## 📂 Estrutura do projeto
 
@@ -158,6 +163,7 @@ domain/<modulo>/
 | `cupons` | `Cupom` |
 | `extrato_pontos` | `ExtratoPontos` |
 | `alertas_infraestrutura` | `AlertaInfraestrutura` |
+| `avaliacoes` | `Avaliacao` (id `ALVOTIPO:alvoId:usuarioId`) |
 
 ## 🛣️ Endpoints implementados (referência)
 
@@ -183,7 +189,13 @@ domain/<modulo>/
 | `GET` | `/api/v1/alertas-infraestrutura/minhas` | Alertas do ciclista autenticado |
 | `GET` | `/api/v1/admin/alertas?status=` | Fila de moderação de alertas (admin) |
 | `PATCH` | `/api/v1/admin/alertas/{id}/status` | Modera um alerta (admin) |
-| `GET` / `POST` | `/api/v1/admin/pois` | Detalhe / cadastro de POI (admin) |
+| `GET` / `POST` | `/api/v1/admin/pois` | Lista todos os POIs, inclusive desativados / cadastra POI (admin) |
+| `GET` | `/api/v1/admin/pois/{id}` | Detalhe de POI (admin) |
+| `POST` | `/api/v1/admin/pois/{id}/reativar` | Reativa POI desativado (admin) |
+| `GET` | `/api/v1/avaliacoes?alvoTipo=&alvoId=` | Avaliações e média de um POI ou oficina (público) |
+| `GET` | `/api/v1/avaliacoes/minhas` | Avaliações do ciclista autenticado |
+| `PUT` | `/api/v1/avaliacoes` | Cria ou atualiza a avaliação do ciclista |
+| `DELETE` | `/api/v1/avaliacoes/{id}` | Apaga avaliação (autor ou admin) |
 | `PUT` / `DELETE` | `/api/v1/admin/pois/{id}` | Edita / desativa POI (admin) |
 | `POST` | `/api/v1/admin/pois/importar-osm?forcar=` | Importa POIs do OpenStreetMap via Overpass, com cache Redis (admin) |
 | `GET` | `/api/v1/oficinas?latitude=&longitude=&raio=` | Oficinas próximas com nota e horário, ao vivo no Google Places (autenticado) |

@@ -174,8 +174,8 @@ mvn spring-boot:run
 - Swagger: <http://localhost:8080/swagger-ui.html>
 - Health: <http://localhost:8080/actuator/health>
 
-> O Swagger ainda não tem botão de Bearer; para testar rotas autenticadas use
-> PowerShell/Postman/Insomnia.
+> Para testar rotas autenticadas no Swagger, pegue o `token` de
+> `POST /api/v1/auth/firebase`, clique em **Authorize** e cole o token.
 
 ### 2.4 Redis (opcional)
 
@@ -513,7 +513,7 @@ Esperado: `status: "UTILIZADO"` e `dataUtilizacao` preenchida.
 - [x] CRUD de recompensas (parceiro/admin) — criar, listar, editar e desativar.
 - [x] Perfil/extrato: `GET /usuarios/me` e `GET /usuarios/me/extrato`.
 - [x] Alertas de infraestrutura (RF07).
-- [ ] Swagger com esquema Bearer para testar rotas autenticadas na UI.
+- [x] Swagger com esquema Bearer para testar rotas autenticadas na UI.
 - [ ] Refresh do JWT da API (hoje: 2h; renovar via `/auth/firebase`).
 - [ ] Política de e-mail verificado (hoje o registro não bloqueia).
 - [ ] Paginação nas listagens.
