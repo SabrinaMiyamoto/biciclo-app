@@ -67,6 +67,13 @@ interface MapaReutilizavel {
   div: HTMLDivElement;
   map: google.maps.Map;
   info: google.maps.InfoWindow;
+  /** Tema com que o mapa foi criado (o Google só aceita o tema na criação). */
+  escuro: boolean;
+}
+
+/** true se o sistema (Windows, macOS, celular) está no tema escuro. */
+function sistemaEscuro(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
 /**
@@ -113,7 +120,10 @@ export class MapaBiciclo {
       // A tela pode ter sido fechada enquanto o Google carregava.
       if (!el.isConnected) return null;
       const centro = { lat: environment.centro.latitude, lng: environment.centro.longitude };
-      let item = livres.pop();
+      // Só reaproveita um mapa do mesmo tema do sistema; se a pessoa trocou o tema, cria outro.
+      const escuro = sistemaEscuro();
+      const i = livres.findIndex((l) => l.escuro === escuro);
+      let item = i >= 0 ? livres.splice(i, 1)[0] : undefined;
       if (item) {
         item.map.setCenter(centro);
         item.map.setZoom(zoom);
@@ -129,8 +139,10 @@ export class MapaBiciclo {
           mapTypeControl: false,
           fullscreenControl: false,
           clickableIcons: false,
+          // Mapa escuro quando o sistema está no tema escuro (funciona com mapId).
+          colorScheme: escuro ? 'DARK' : 'LIGHT',
         });
-        item = { div, map, info: new libs.maps.InfoWindow() };
+        item = { div, map, info: new libs.maps.InfoWindow(), escuro };
       }
       el.appendChild(item.div);
       return new MapaBiciclo(item, libs);

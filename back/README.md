@@ -187,6 +187,7 @@ domain/<modulo>/
 | `GET` | `/api/v1/usuarios/me/extrato` | Extrato de pontos do usuário |
 | `POST` | `/api/v1/alertas-infraestrutura` | Registra alerta de infraestrutura (RF07) |
 | `GET` | `/api/v1/alertas-infraestrutura/minhas` | Alertas do ciclista autenticado |
+| `GET` | `/api/v1/admin/metricas?semanas=8` | Números do painel do admin: ciclistas, km, CO₂, cupons, km por semana, alertas por status, top recompensas |
 | `GET` | `/api/v1/admin/alertas?status=` | Fila de moderação de alertas (admin) |
 | `PATCH` | `/api/v1/admin/alertas/{id}/status` | Modera um alerta (admin) |
 | `GET` / `POST` | `/api/v1/admin/pois` | Lista todos os POIs, inclusive desativados / cadastra POI (admin) |

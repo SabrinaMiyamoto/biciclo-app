@@ -5,20 +5,22 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService, mensagemErro } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { Alerta, ConquistaAdmin, ConquistaRequest, FiltroPoisAdmin, NOMES_POI, NOMES_ROLE, Poi, PoiRequest, Recompensa, Role, StatusAlerta, TipoPoi, Usuario } from '../core/models';
+import { Alerta, ConquistaAdmin, ConquistaRequest, FiltroPoisAdmin, Metricas, NOMES_POI, NOMES_ROLE, Poi, PoiRequest, Recompensa, Role, StatusAlerta, TipoPoi, Usuario } from '../core/models';
 import { EMOJI_POI, MapaBiciclo } from '../shared/mapa';
+import { PainelMetricas } from '../shared/painel-metricas';
 
-type Aba = 'alertas' | 'pois' | 'recompensas' | 'conquistas' | 'usuarios';
+type Aba = 'painel' | 'alertas' | 'pois' | 'recompensas' | 'conquistas' | 'usuarios';
 
 @Component({
   selector: 'app-admin',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink, PainelMetricas],
   template: `
     <section class="section">
       <div class="section-heading">
         <div><span class="eyebrow">ADMINISTRAÇÃO</span><h2>Painel do <em>Biciclo.</em></h2></div>
       </div>
       <div class="abas">
+        <button [class.ativo]="aba() === 'painel'" (click)="trocar('painel')">Visão geral</button>
         <button [class.ativo]="aba() === 'alertas'" (click)="trocar('alertas')">Alertas</button>
         <button [class.ativo]="aba() === 'pois'" (click)="trocar('pois')">Pontos de apoio</button>
         <button [class.ativo]="aba() === 'recompensas'" (click)="trocar('recompensas')">Recompensas</button>
@@ -26,6 +28,15 @@ type Aba = 'alertas' | 'pois' | 'recompensas' | 'conquistas' | 'usuarios';
         <button [class.ativo]="aba() === 'usuarios'" (click)="trocar('usuarios')">Usuários</button>
       </div>
       @if (msg()) { <p class="aviso">{{ msg() }}</p> }
+
+      <!-- VISÃO GERAL -->
+      <div [hidden]="aba() !== 'painel'">
+        @if (metricas(); as m) {
+          <app-painel-metricas [dados]="m" [semanas]="semanas()" (trocarSemanas)="carregarMetricas($event)" (verAlertas)="trocar('alertas')" />
+        } @else if (!msg()) {
+          <p class="muted">Carregando métricas...</p>
+        }
+      </div>
 
       <!-- ALERTAS -->
       <div [hidden]="aba() !== 'alertas'">
@@ -252,7 +263,9 @@ export class Admin implements OnInit, AfterViewInit, OnDestroy {
   private marcadorNovo: google.maps.marker.AdvancedMarkerElement | null = null;
   private mapaPronto?: Promise<void>;
 
-  protected aba = signal<Aba>('alertas');
+  protected aba = signal<Aba>('painel');
+  protected metricas = signal<Metricas | null>(null);
+  protected semanas = signal(8);
   protected msg = signal('');
   protected statusAlerta: StatusAlerta[] = ['ABERTO', 'EM_ANALISE', 'RESOLVIDO'];
   protected filtroAlerta = signal<StatusAlerta | undefined>(undefined);
@@ -277,7 +290,7 @@ export class Admin implements OnInit, AfterViewInit, OnDestroy {
   protected emailsTexto = '';
 
   ngOnInit() {
-    this.carregarAlertas();
+    this.carregarMetricas(this.semanas());
   }
 
   ngAfterViewInit() {
@@ -299,12 +312,19 @@ export class Admin implements OnInit, AfterViewInit, OnDestroy {
   trocar(a: Aba) {
     this.aba.set(a);
     this.msg.set('');
+    if (a === 'painel') this.carregarMetricas(this.semanas());
+    if (a === 'alertas') this.carregarAlertas();
     if (a === 'pois') {
       this.carregarPois();
     }
     if (a === 'recompensas') this.carregarRecompensas();
     if (a === 'conquistas') this.carregarConquistas();
     if (a === 'usuarios') this.tentar(async () => this.usuarios.set(await firstValueFrom(this.api.adminUsuarios())));
+  }
+
+  carregarMetricas(semanas: number) {
+    this.semanas.set(semanas);
+    this.tentar(async () => this.metricas.set(await firstValueFrom(this.api.adminMetricas(semanas))));
   }
 
   linkGoogleMaps(lat: number, lon: number) {

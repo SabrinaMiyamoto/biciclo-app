@@ -14,7 +14,10 @@ import { Toasts } from './shared/toast';
         <img class="brand-logo" src="logo-pin.png" alt="" width="36" height="46" />
         <span><strong>BICICLO</strong><small>Floripa</small></span>
       </a>
-      <button class="menu-toggle" (click)="menu.set(!menu())" aria-label="Abrir menu">☰</button>
+      <button class="menu-toggle" type="button" [class.aberto]="menu()" (click)="menu.set(!menu())"
+        [attr.aria-label]="menu() ? 'Fechar menu' : 'Abrir menu'" [attr.aria-expanded]="menu()">
+        <span></span><span></span><span></span>
+      </button>
       <nav [class.open]="menu()" (click)="menu.set(false)">
         <a routerLink="/mapa" routerLinkActive="ativo">Mapa</a>
         <a routerLink="/recompensas" routerLinkActive="ativo">Recompensas</a>

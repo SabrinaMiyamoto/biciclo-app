@@ -349,10 +349,34 @@ Authorization: Bearer <jwt do parceiro>
 | `GET`  | `/api/v1/usuarios/me/extrato` | Autenticado | `[OK]` (RF03) |
 | `POST` | `/api/v1/alertas-infraestrutura` | Ciclista | `[OK]` (RF07) |
 | `GET`  | `/api/v1/alertas-infraestrutura/minhas` | Ciclista | `[OK]` |
+| `GET`  | `/api/v1/admin/metricas?semanas=` | Admin | `[OK]` |
 | `GET`  | `/api/v1/admin/alertas?status=` | Admin | `[OK]` |
 | `PATCH` | `/api/v1/admin/alertas/{id}/status` | Admin | `[OK]` |
 | `GET`  | `/api/v1/admin/usuarios?role=` | Admin | `[OK]` |
 | `PATCH` | `/api/v1/admin/usuarios/{id}/role` | Admin | `[OK]` |
+
+### Painel de métricas (admin)
+
+```
+GET /api/v1/admin/metricas?semanas=8
+Authorization: Bearer <jwt de ADMIN>
+
+200 OK
+{
+  "ciclistas": 24, "kmTotal": 559.3, "co2EvitadoKg": 67.1,
+  "cuponsResgatados": 31, "cuponsUtilizados": 17, "trajetosAprovados": 142,
+  "kmPorSemana": [ { "inicio": "2026-10-19", "km": 38.2, "trajetos": 9 }, ... ],
+  "alertasPorStatus": { "ABERTO": 5, "EM_ANALISE": 3, "RESOLVIDO": 9 },
+  "recompensasMaisResgatadas": [ { "recompensaId": "r1", "titulo": "Café grátis", "resgates": 11 }, ... ]
+}
+```
+
+- Só trajetos `APROVADO` entram em km, CO₂ e no gráfico semanal.
+- CO₂ evitado = km × 0,12 kg (o que um carro médio a gasolina emitiria no mesmo percurso).
+- `semanas` vai de 1 a 26 (padrão 8); semanas começam na segunda, no fuso de Florianópolis,
+  e a última é a semana atual. Semanas sem trajeto vêm com `km: 0`.
+- `ciclistas` conta usuários com perfil `CYCLIST`; `cuponsResgatados` conta todos os cupons emitidos.
+- Top 5 recompensas por número de cupons; recompensa apagada aparece como "Recompensa removida".
 
 ### Moderação de alertas (admin)
 

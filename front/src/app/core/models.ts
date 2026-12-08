@@ -224,6 +224,20 @@ export interface FiltroPoisAdmin {
 }
 
 /** Corpo de erro padronizado da API. */
+/** GET /admin/metricas: números do painel do admin. */
+export interface Metricas {
+  ciclistas: number;
+  kmTotal: number;
+  co2EvitadoKg: number;
+  cuponsResgatados: number;
+  cuponsUtilizados: number;
+  trajetosAprovados: number;
+  /** Da semana mais antiga para a atual; inicio = segunda-feira (yyyy-MM-dd). */
+  kmPorSemana: { inicio: string; km: number; trajetos: number }[];
+  alertasPorStatus: Record<StatusAlerta, number>;
+  recompensasMaisResgatadas: { recompensaId: string; titulo: string; resgates: number }[];
+}
+
 export interface ApiError {
   timestamp: string;
   status: number;

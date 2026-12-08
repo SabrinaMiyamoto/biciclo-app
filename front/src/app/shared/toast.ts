@@ -48,7 +48,7 @@ export class ToastService {
   styles: `
     .toasts { position: fixed; top: 84px; right: 16px; z-index: 3000; display: flex; flex-direction: column; gap: 10px;
       width: min(360px, calc(100vw - 32px)); pointer-events: none; }
-    .toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 12px; background: white; border: 1px solid var(--line);
+    .toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 12px; background: var(--card); border: 1px solid var(--line);
       border-left: 4px solid var(--blue); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 12px 12px 14px;
       animation: entrar 0.25s ease-out; }
     .toast[data-tipo='sucesso'] { border-left-color: var(--green); }

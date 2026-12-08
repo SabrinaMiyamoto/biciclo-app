@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { environment } from '../../environments/environment';
 import {
   Alerta, AlertaRequest, Avaliacao, Conquista, ConquistaAdmin, ConquistaRequest, AvaliacaoRequest, AvaliacoesResumo, Cupom, Extrato, FiltroPoisAdmin, ImportacaoOsm,
-  LoginResponse, Oficina, Poi, PoiRequest, PontoTrajeto, Recompensa, RecompensaRequest, RegisterRequest, Role, StatusAlerta,
+  LoginResponse, Metricas, Oficina, Poi, PoiRequest, PontoTrajeto, Recompensa, RecompensaRequest, RegisterRequest, Role, StatusAlerta,
   TipoAlvoAvaliacao, Trajeto, Usuario,
 } from './models';
 
@@ -106,6 +106,10 @@ export class ApiService {
   }
 
   // Administração (somente ADMIN)
+  adminMetricas(semanas: number) {
+    return this.http.get<Metricas>(`${this.url}/admin/metricas`, { params: new HttpParams().set('semanas', semanas) });
+  }
+
   adminAlertas(status?: StatusAlerta) {
     const params = status ? new HttpParams().set('status', status) : undefined;
     return this.http.get<Alerta[]>(`${this.url}/admin/alertas`, { params });

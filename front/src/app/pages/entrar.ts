@@ -13,7 +13,10 @@ import { buscarEndereco } from '../shared/mapa';
     <section class="entrar-pagina">
       <div class="entrar-card">
         <header class="entrar-topo">
-          <img class="entrar-logo" src="logo.png" alt="Biciclo Floripa" />
+          <picture>
+            <source srcset="logo-escuro.png" media="(prefers-color-scheme: dark)" />
+            <img class="entrar-logo" src="logo.png" alt="Biciclo Floripa" />
+          </picture>
           <h1>{{ modo() === 'entrar' ? 'Bem-vindo de volta' : 'Crie sua conta' }}</h1>
           <p class="muted">
             {{ modo() === 'entrar'
@@ -106,7 +109,7 @@ import { buscarEndereco } from '../shared/mapa';
   `,
   styles: `
     .entrar-pagina { background: radial-gradient(circle at 15% 15%, var(--green-soft) 0, transparent 35%), linear-gradient(160deg, var(--blue-soft), var(--paper) 75%); min-height: calc(100vh - 150px); display: grid; place-items: center; padding: 48px 16px; }
-    .entrar-card { width: 100%; max-width: 440px; background: white; border: 1px solid var(--line); border-radius: 16px;
+    .entrar-card { width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--line); border-radius: 16px;
       box-shadow: var(--shadow); padding: 36px 32px 28px; }
     .entrar-topo { text-align: center; margin-bottom: 24px; }
     .entrar-logo { width: 96px; height: auto; display: block; margin: 0 auto 4px; }
@@ -114,9 +117,9 @@ import { buscarEndereco } from '../shared/mapa';
     .entrar-topo p { font-size: 14px; line-height: 1.6; margin: 0; }
     .segmento { display: grid; grid-template-columns: 1fr 1fr; background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 4px; margin-bottom: 20px; }
     .segmento button { border: 0; background: none; padding: 10px; border-radius: 6px; font-weight: 700; font-size: 13px; color: var(--muted); cursor: pointer; transition: 0.2s; }
-    .segmento button.ativo { background: white; color: var(--blue); box-shadow: 0 1px 4px rgba(20, 35, 58, 0.12); }
+    .segmento button.ativo { background: var(--card); color: var(--blue); box-shadow: 0 1px 4px rgba(20, 35, 58, 0.12); }
     .perfis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .perfis button { border: 1px solid var(--line); background: white; border-radius: 8px; padding: 14px 10px; cursor: pointer; text-align: center; transition: 0.2s; }
+    .perfis button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 14px 10px; cursor: pointer; text-align: center; transition: 0.2s; }
     .perfis button:hover { border-color: var(--blue); }
     .perfis button.ativo { border-color: var(--blue); background: var(--blue-soft); box-shadow: inset 0 0 0 1px var(--blue); }
     .perfil-icone { font-size: 22px; display: block; }
@@ -126,6 +129,11 @@ import { buscarEndereco } from '../shared/mapa';
       background: white; border: 1px solid #dadce0; border-radius: 6px; font-weight: 600; font-size: 14px; color: #3c4043; cursor: pointer; transition: 0.2s; }
     .botao-google:not(:disabled):hover { background: var(--soft); border-color: #c4ccd8; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
     .botao-google:disabled { opacity: 0.5; cursor: not-allowed; }
+    /* Botão do Google no tema escuro, nas cores que o próprio Google indica. */
+    @media (prefers-color-scheme: dark) {
+      .botao-google { background: #131314; border-color: #8e918f; color: #e3e3e3; }
+      .botao-google:not(:disabled):hover { background: #1f1f20; border-color: #c4c7c5; }
+    }
     .divisor { display: flex; align-items: center; gap: 12px; margin: 20px 0 4px; color: var(--muted); font-size: 12px; }
     .divisor::before, .divisor::after { content: ''; flex: 1; height: 1px; background: var(--line); }
     .button.full { margin-top: 22px; }
