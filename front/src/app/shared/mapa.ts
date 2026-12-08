@@ -1,6 +1,7 @@
 import { importLibrary, setOptions } from '@googlemaps/js-api-loader';
 import { environment } from '../../environments/environment';
 import { TipoPoi } from '../core/models';
+import { aoMudarTema, temaAtual } from './tema';
 
 export interface Coord { lat: number; lng: number }
 
@@ -71,10 +72,42 @@ interface MapaReutilizavel {
   escuro: boolean;
 }
 
-/** true se o sistema (Windows, macOS, celular) está no tema escuro. */
-function sistemaEscuro(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
+/** true se o site está no tema escuro (do sistema ou escolhido no botão de sol/lua). */
+function temaEscuro(): boolean {
+  return temaAtual() === 'escuro';
 }
+
+type Libs = Awaited<ReturnType<typeof carregarGoogle>>;
+
+/** Pega um mapa livre do tema pedido ou cria um novo. */
+function obterMapa(libs: Libs, escuro: boolean, centro: google.maps.LatLngLiteral, zoom: number): MapaReutilizavel {
+  const i = livres.findIndex((l) => l.escuro === escuro);
+  if (i >= 0) {
+    const item = livres.splice(i, 1)[0];
+    item.map.setCenter(centro);
+    item.map.setZoom(zoom);
+    return item;
+  }
+  const div = document.createElement('div');
+  div.style.width = '100%';
+  div.style.height = '100%';
+  const map = new libs.maps.Map(div, {
+    center: centro,
+    zoom,
+    mapId: environment.googleMaps.mapId,
+    streetViewControl: false,
+    mapTypeControl: false,
+    fullscreenControl: false,
+    clickableIcons: false,
+    // O Google só aceita o tema na criação do mapa (funciona com mapId).
+    colorScheme: escuro ? 'DARK' : 'LIGHT',
+  });
+  return { div, map, info: new libs.maps.InfoWindow(), escuro };
+}
+
+/** Mapas abertos agora, para trocar de cor junto com o tema do site. */
+const abertos = new Set<MapaBiciclo>();
+aoMudarTema(() => abertos.forEach((m) => m.acompanharTema()));
 
 /**
  * Mapas livres para reaproveitar. O Google Maps não libera a memória de um mapa
@@ -91,12 +124,16 @@ export class MapaBiciclo {
   /** Tudo o que esta tela pôs no mapa, para tirar ao sair (o mapa é reaproveitado). */
   private sobreposicoes = new Set<Sobreposicao>();
   private ouvintes: google.maps.MapsEventListener[] = [];
+  /** Eventos pedidos pela tela, para religar quando o mapa é trocado pelo de outro tema. */
+  private eventos: { nome: string; fn: (...a: any[]) => void }[] = [];
   private destruido = false;
 
   private constructor(
     private item: MapaReutilizavel,
-    private libs: Awaited<ReturnType<typeof carregarGoogle>>,
-  ) {}
+    private libs: Libs,
+  ) {
+    abertos.add(this);
+  }
 
   get map(): google.maps.Map {
     return this.item.map;
@@ -120,30 +157,7 @@ export class MapaBiciclo {
       // A tela pode ter sido fechada enquanto o Google carregava.
       if (!el.isConnected) return null;
       const centro = { lat: environment.centro.latitude, lng: environment.centro.longitude };
-      // Só reaproveita um mapa do mesmo tema do sistema; se a pessoa trocou o tema, cria outro.
-      const escuro = sistemaEscuro();
-      const i = livres.findIndex((l) => l.escuro === escuro);
-      let item = i >= 0 ? livres.splice(i, 1)[0] : undefined;
-      if (item) {
-        item.map.setCenter(centro);
-        item.map.setZoom(zoom);
-      } else {
-        const div = document.createElement('div');
-        div.style.width = '100%';
-        div.style.height = '100%';
-        const map = new libs.maps.Map(div, {
-          center: centro,
-          zoom,
-          mapId: environment.googleMaps.mapId,
-          streetViewControl: false,
-          mapTypeControl: false,
-          fullscreenControl: false,
-          clickableIcons: false,
-          // Mapa escuro quando o sistema está no tema escuro (funciona com mapId).
-          colorScheme: escuro ? 'DARK' : 'LIGHT',
-        });
-        item = { div, map, info: new libs.maps.InfoWindow(), escuro };
-      }
+      const item = obterMapa(libs, temaEscuro(), centro, zoom);
       el.appendChild(item.div);
       return new MapaBiciclo(item, libs);
     } catch {
@@ -156,12 +170,45 @@ export class MapaBiciclo {
   destruir() {
     if (this.destruido) return;
     this.destruido = true;
+    abertos.delete(this);
     this.info.close();
     this.limpar([...this.sobreposicoes]);
     this.ouvintes.forEach((o) => o.remove());
     this.ouvintes = [];
+    this.eventos = [];
     this.item.div.remove();
     livres.push(this.item);
+  }
+
+  /**
+   * Chamado quando o tema do site muda: põe no lugar um mapa da cor nova, na mesma
+   * posição, e passa para ele os marcadores, as linhas e os cliques desta tela.
+   */
+  acompanharTema() {
+    const escuro = temaEscuro();
+    if (this.destruido || this.item.escuro === escuro) return;
+    const antigo = this.item;
+    const pai = antigo.div.parentElement;
+    if (!pai) return;
+    const c = antigo.map.getCenter();
+    const centro = c ? { lat: c.lat(), lng: c.lng() } : { lat: environment.centro.latitude, lng: environment.centro.longitude };
+    const novo = obterMapa(this.libs, escuro, centro, antigo.map.getZoom() ?? 13);
+
+    antigo.info.close();
+    this.ouvintes.forEach((o) => o.remove());
+    pai.replaceChild(novo.div, antigo.div);
+    this.item = novo;
+    for (const it of this.sobreposicoes) {
+      if (it instanceof google.maps.Polyline) it.setMap(novo.map);
+      else it.map = novo.map;
+    }
+    this.ouvintes = this.eventos.map((e) => novo.map.addListener(e.nome, e.fn));
+    livres.push(antigo);
+  }
+
+  private ouvir(nome: string, fn: (...a: any[]) => void) {
+    this.eventos.push({ nome, fn });
+    this.ouvintes.push(this.map.addListener(nome, fn));
   }
 
   /** Remove marcadores/linhas do mapa e esvazia a lista. */
@@ -198,11 +245,11 @@ export class MapaBiciclo {
   }
 
   aoClicar(cb: (p: Coord) => void) {
-    this.ouvintes.push(this.map.addListener('click', (e: google.maps.MapMouseEvent) => e.latLng && cb({ lat: e.latLng.lat(), lng: e.latLng.lng() })));
+    this.ouvir('click', (e: google.maps.MapMouseEvent) => e.latLng && cb({ lat: e.latLng.lat(), lng: e.latLng.lng() }));
   }
 
   aoMover(cb: () => void) {
-    this.ouvintes.push(this.map.addListener('idle', cb));
+    this.ouvir('idle', cb);
   }
 
   /** Marcador em forma de gota com um emoji, no estilo do protótipo. */
@@ -243,7 +290,7 @@ export class MapaBiciclo {
     if (m) {
       m.position = p;
       m.map = this.map;
-      return m;
+      return this.guardar(m);
     }
     return this.marcador(p, conteudo, cor);
   }

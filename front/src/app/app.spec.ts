@@ -9,6 +9,7 @@ import { tokenExpirado } from './core/auth.service';
 import { DistanciaPipe, DuracaoPipe } from './shared/formatos';
 import { PainelMetricas, escalaRedonda } from './shared/painel-metricas';
 import { Metricas } from './core/models';
+import { TemaService } from './shared/tema';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -103,5 +104,20 @@ describe('PainelMetricas', () => {
     expect(escalaRedonda(110.2)).toEqual({ max: 120, ticks: [0, 60, 120] });
     expect(escalaRedonda(230)).toEqual({ max: 250, ticks: [0, 125, 250] });
     expect(escalaRedonda(3)).toEqual({ max: 3, ticks: [0, 1.5, 3] });
+  });
+});
+
+describe('TemaService', () => {
+  it('troca o tema no botão, guarda a escolha e volta a seguir o sistema', () => {
+    localStorage.clear();
+    const tema = TestBed.inject(TemaService);
+    const inicial = tema.tema();
+    tema.alternar();
+    expect(tema.tema()).not.toBe(inicial);
+    expect(document.documentElement.dataset['tema']).toBe(tema.tema());
+    expect(localStorage.getItem('biciclo.tema')).toBe(tema.tema());
+    tema.alternar();
+    expect(tema.tema()).toBe(inicial);
+    expect(localStorage.getItem('biciclo.tema')).toBeNull();
   });
 });

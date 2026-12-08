@@ -10,8 +10,17 @@
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="theme-color" content="#1e6fd9" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0e1726" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#1e6fd9" />
+  <script>
+    // Aplica o tema antes do Angular carregar, para a página não piscar em branco.
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('biciclo.tema'); } catch (e) {}
+      if (t !== 'claro' && t !== 'escuro') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro';
+      document.documentElement.dataset.tema = t;
+      if (t === 'escuro') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0e1726');
+    })();
+  </script>
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="Biciclo" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />

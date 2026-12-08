@@ -5,6 +5,7 @@ import { AuthService, DadosParceiro } from '../core/auth.service';
 import { mensagemErro } from '../core/api.service';
 import { Role } from '../core/models';
 import { buscarEndereco } from '../shared/mapa';
+import { TemaService } from '../shared/tema';
 
 @Component({
   selector: 'app-entrar',
@@ -13,10 +14,7 @@ import { buscarEndereco } from '../shared/mapa';
     <section class="entrar-pagina">
       <div class="entrar-card">
         <header class="entrar-topo">
-          <picture>
-            <source srcset="logo-escuro.png" media="(prefers-color-scheme: dark)" />
-            <img class="entrar-logo" src="logo.png" alt="Biciclo Floripa" />
-          </picture>
+          <img class="entrar-logo" [src]="tema.escuro() ? 'logo-escuro.png' : 'logo.png'" alt="Biciclo Floripa" />
           <h1>{{ modo() === 'entrar' ? 'Bem-vindo de volta' : 'Crie sua conta' }}</h1>
           <p class="muted">
             {{ modo() === 'entrar'
@@ -130,10 +128,8 @@ import { buscarEndereco } from '../shared/mapa';
     .botao-google:not(:disabled):hover { background: var(--soft); border-color: #c4ccd8; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
     .botao-google:disabled { opacity: 0.5; cursor: not-allowed; }
     /* Botão do Google no tema escuro, nas cores que o próprio Google indica. */
-    @media (prefers-color-scheme: dark) {
-      .botao-google { background: #131314; border-color: #8e918f; color: #e3e3e3; }
-      .botao-google:not(:disabled):hover { background: #1f1f20; border-color: #c4c7c5; }
-    }
+    :host-context(html[data-tema='escuro']) .botao-google { background: #131314; border-color: #8e918f; color: #e3e3e3; }
+    :host-context(html[data-tema='escuro']) .botao-google:not(:disabled):hover { background: #1f1f20; border-color: #c4c7c5; }
     .divisor { display: flex; align-items: center; gap: 12px; margin: 20px 0 4px; color: var(--muted); font-size: 12px; }
     .divisor::before, .divisor::after { content: ''; flex: 1; height: 1px; background: var(--line); }
     .button.full { margin-top: 22px; }
@@ -146,6 +142,7 @@ import { buscarEndereco } from '../shared/mapa';
 })
 export class Entrar {
   protected auth = inject(AuthService);
+  protected tema = inject(TemaService);
   private router = inject(Router);
 
   /** Query params ?voltar=/rota e ?expirou=1 (ligados por withComponentInputBinding). */
