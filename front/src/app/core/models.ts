@@ -39,7 +39,7 @@ export interface Extrato {
   id: string;
   tipoMovimento: 'ENTRADA' | 'SAIDA';
   quantidade: number;
-  referenciaTipo: 'TRAJETO' | 'CUPOM';
+  referenciaTipo: 'TRAJETO' | 'CUPOM' | 'CONQUISTA';
   referenciaId: string;
   createdAt: string;
 }
@@ -102,6 +102,44 @@ export interface Recompensa {
   quantidadeEstoque: number;
   dataExpiracao?: string | null;
   ativa: boolean;
+}
+
+export type CriterioConquista = 'DISTANCIA_TOTAL' | 'USUARIO';
+
+/** Conquista vista pelo ciclista logado (GET /conquistas). */
+export interface Conquista {
+  id: string;
+  titulo: string;
+  descricao?: string;
+  pontos: number;
+  criterio: CriterioConquista;
+  metaKm?: number | null;
+  progressoKm?: number | null;
+  reivindicada: boolean;
+  podeReivindicar: boolean;
+}
+
+/** Conquista completa, na área admin. */
+export interface ConquistaAdmin {
+  id: string;
+  titulo: string;
+  descricao?: string;
+  pontos: number;
+  criterio: CriterioConquista;
+  metaKm?: number | null;
+  emails: string[];
+  ativa: boolean;
+  createdAt?: string;
+}
+
+export interface ConquistaRequest {
+  titulo: string;
+  descricao?: string;
+  pontos: number;
+  criterio: CriterioConquista;
+  metaKm?: number | null;
+  emails?: string[];
+  ativa?: boolean;
 }
 
 export interface RecompensaRequest {

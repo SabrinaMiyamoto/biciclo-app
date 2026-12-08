@@ -29,7 +29,7 @@ import { Avaliacao, Extrato, NOMES_ROLE, Usuario } from '../core/models';
             <tr>
               <td>{{ e.createdAt | date: 'dd/MM/yy HH:mm' }}</td>
               <td>{{ e.tipoMovimento === 'ENTRADA' ? 'Ganho' : 'Resgate' }}</td>
-              <td>{{ e.referenciaTipo === 'TRAJETO' ? 'Trajeto' : 'Cupom' }}</td>
+              <td>{{ e.referenciaTipo === 'TRAJETO' ? 'Trajeto' : e.referenciaTipo === 'CONQUISTA' ? 'Conquista' : 'Cupom' }}</td>
               <td [class.positivo]="e.tipoMovimento === 'ENTRADA'" [class.negativo]="e.tipoMovimento === 'SAIDA'">
                 {{ e.tipoMovimento === 'ENTRADA' ? '+' : '−' }}{{ e.quantidade }}
               </td>

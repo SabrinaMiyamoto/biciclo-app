@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '../../environments/environment';
 import {
-  Alerta, AlertaRequest, Avaliacao, AvaliacaoRequest, AvaliacoesResumo, Cupom, Extrato, FiltroPoisAdmin, ImportacaoOsm,
+  Alerta, AlertaRequest, Avaliacao, Conquista, ConquistaAdmin, ConquistaRequest, AvaliacaoRequest, AvaliacoesResumo, Cupom, Extrato, FiltroPoisAdmin, ImportacaoOsm,
   LoginResponse, Oficina, Poi, PoiRequest, PontoTrajeto, Recompensa, RecompensaRequest, RegisterRequest, Role, StatusAlerta,
   TipoAlvoAvaliacao, Trajeto, Usuario,
 } from './models';
@@ -71,6 +71,10 @@ export class ApiService {
   recompensas() {
     return this.http.get<Recompensa[]>(`${this.url}/recompensas`);
   }
+  /** Detalhe (logado). Admin e o parceiro dono também veem as inativas. */
+  recompensa(id: string) {
+    return this.http.get<Recompensa>(`${this.url}/recompensas/${encodeURIComponent(id)}`);
+  }
   minhasRecompensas() {
     return this.http.get<Recompensa[]>(`${this.url}/recompensas/minhas`);
   }
@@ -136,6 +140,29 @@ export class ApiService {
     return this.http.post<ImportacaoOsm>(`${this.url}/admin/pois/importar-osm`, {}, {
       params: new HttpParams().set('forcar', forcar),
     });
+  }
+  /** Todas as recompensas de todos os parceiros, inclusive inativas. */
+  adminRecompensas(ativa?: boolean) {
+    const params = ativa === undefined ? undefined : new HttpParams().set('ativa', String(ativa));
+    return this.http.get<Recompensa[]>(`${this.url}/admin/recompensas`, { params });
+  }
+  conquistas() {
+    return this.http.get<Conquista[]>(`${this.url}/conquistas`);
+  }
+  reivindicarConquista(id: string) {
+    return this.http.post<Conquista>(`${this.url}/conquistas/${id}/reivindicar`, {});
+  }
+  adminConquistas() {
+    return this.http.get<ConquistaAdmin[]>(`${this.url}/admin/conquistas`);
+  }
+  adminCriarConquista(body: ConquistaRequest) {
+    return this.http.post<ConquistaAdmin>(`${this.url}/admin/conquistas`, body);
+  }
+  adminEditarConquista(id: string, body: ConquistaRequest) {
+    return this.http.put<ConquistaAdmin>(`${this.url}/admin/conquistas/${id}`, body);
+  }
+  adminDesativarConquista(id: string) {
+    return this.http.delete<void>(`${this.url}/admin/conquistas/${id}`);
   }
   adminUsuarios(role?: Role) {
     const params = role ? new HttpParams().set('role', role) : undefined;

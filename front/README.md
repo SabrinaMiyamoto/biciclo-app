@@ -1,18 +1,18 @@
 # Biciclo Floripa — app Angular
 
 Front-end em Angular 22 que consome a **biciclo-api** (Spring Boot, pasta `biciclo-angular`).
-Mapa: **Google Maps JavaScript API**. Busca de endereços Nominatim (OpenStreetMap), rotas de bicicleta
-pelo servidor público do FOSSGIS (routing.openstreetmap.de), clima Open-Meteo e login Firebase Auth (plano Spark).
+Mapa, endereços e rotas de bicicleta: **Google Maps Platform** (Maps JavaScript API, Places API (New) e Routes API).
+Clima Open-Meteo e login Firebase Auth (plano Spark).
 
 ## Telas
 
 | Rota | Quem vê | O que faz | Endpoints |
 |---|---|---|---|
 | `/` | todos | Início + clima atual | Open-Meteo |
-| `/mapa` | todos (avaliar só ciclista) | Traça rota de bicicleta (a partida pode ser a localização atual, pelo botão "Usar minha localização"), mostra pontos de apoio por tipo e (logado) lista oficinas do Google. Clicar num ponto ou oficina abre as avaliações | `GET /pois`, `GET /oficinas`, `GET/PUT/DELETE /avaliacoes` |
+| `/mapa` | todos (pontos e avaliar só ciclista) | Traça rota de bicicleta com sugestões do Google ao digitar (a partida pode ser a localização atual ou um clique no mapa), mostra distância, tempo médio e chegada. "Iniciar trajeto" acompanha o GPS ao vivo (velocidade, média, quanto falta, chegada) e, para o ciclista, envia o trajeto e ganha pontos. Mostra pontos de apoio por tipo e (logado) oficinas do Google; clicar num ponto ou oficina abre as avaliações | `GET /pois`, `GET /oficinas`, `GET/PUT/DELETE /avaliacoes`, `POST /trajetos` |
 | `/entrar` | todos | Login e cadastro (e-mail/senha ou Google), ciclista ou parceiro | `/auth/firebase`, `/auth/register` |
 | `/recompensas` | todos (resgate só ciclista) | Catálogo, resgate e "Meus cupons" | `/recompensas`, `/resgatar`, `/cupons/meus` |
-| `/pedalar` | ciclista | Grava o trajeto pelo GPS e envia; lista "Meus trajetos" | `/trajetos`, `/trajetos/mine` |
+| `/meus-trajetos` | ciclista | Histórico de trajetos e total de pontos (`/pedalar` redireciona para o mapa) | `/trajetos/mine` |
 | `/alertas` | ciclista | Marca um problema no mapa e envia; lista os seus | `/alertas-infraestrutura`, `/minhas` |
 | `/perfil` | logado | Dados, saldo, extrato de pontos e (ciclista) "Minhas avaliações" | `/usuarios/me`, `/me/extrato`, `/avaliacoes/minhas` |
 | `/parceiro` | parceiro, admin | Cadastrar/editar/desativar recompensas; validar cupom (só parceiro) | `/recompensas/minhas`, `/cupons/validar` |
@@ -36,10 +36,12 @@ Ela já libera CORS para `http://localhost:4200`.
 2. **Faturamento**: o Google exige uma conta de faturamento com cartão, mesmo no uso gratuito.
    O mapa dinâmico tem uma cota mensal grátis (pelo preço atual, 10 mil carregamentos por mês), mais do que suficiente para um trabalho de escola.
    Para não ter surpresa, crie um **alerta de orçamento** (Faturamento → Orçamentos e alertas) de R$ 1.
-3. APIs e serviços → Biblioteca → ative **Maps JavaScript API**.
+3. APIs e serviços → Biblioteca → ative **Maps JavaScript API**, **Places API (New)** (busca e sugestões de endereços)
+   e **Routes API** (rota de bicicleta). Opcional: **Geocoding API**, para o endereço exato de um ponto clicado ou do GPS
+   (sem ela o app usa o endereço do lugar mais próximo).
 4. APIs e serviços → Credenciais → **Criar credenciais → Chave de API**. Depois, edite a chave:
    - Restrição de aplicativo: **Referenciadores HTTP** → `http://localhost:4200/*` (e o endereço onde for publicar).
-   - Restrição de API: só **Maps JavaScript API**.
+   - Restrição de API: só as APIs do passo 3.
 5. Cole a chave em `src/environments/environment.ts`, em `googleMaps.apiKey`.
    O `mapId: 'DEMO_MAP_ID'` já serve para testes (é ele que permite os marcadores personalizados).
 
@@ -74,7 +76,8 @@ npm run build      # gera dist/ para publicar
 src/app/
   core/       api.service.ts (todas as chamadas HTTP), auth.service.ts (Firebase → JWT),
               auth.interceptor.ts (Bearer + 401), guards.ts (rotas por perfil), models.ts
-  shared/     mapa.ts (classe MapaBiciclo sobre o Google Maps, marcadores, Nominatim), formatos.ts (pipes de distância/duração)
+  shared/     mapa.ts (classe MapaBiciclo sobre o Google Maps, marcadores, busca e rotas do Google), navegacao.ts (cálculo do
+              trajeto ao vivo), toast.ts (avisos), formatos.ts (pipes de distância/duração)
   pages/      uma tela por arquivo (componentes standalone com signals)
 src/environments/environment.ts   URL da API, config do Firebase, simulação de trajeto
 ```
@@ -93,14 +96,14 @@ A instalação só funciona em `localhost` ou em HTTPS (a Vercel já é HTTPS). 
 
 ## Decisões e limitações desta primeira versão
 
-- **Simular trajeto**: o botão em `/pedalar` envia um passeio fictício de ~2 km para testar sem sair
-  pedalando. Desligue com `permitirSimulacao: false` antes da apresentação final.
+- **Simular trajeto**: depois de traçar uma rota em `/mapa`, o botão "Simular trajeto" percorre a rota com
+  posições fictícias (e, para o ciclista, envia e ganha pontos), para testar sem sair pedalando.
+  Desligue com `permitirSimulacao: false` antes da apresentação final.
 - **GPS**: o navegador só libera localização em `localhost` ou HTTPS, e a gravação para se a tela
   do celular apagar. Para uso real seria preciso um app nativo (por exemplo, Capacitor).
-- **Rotas**: continuam vindo do roteador de bicicleta do FOSSGIS (grátis), desenhadas sobre o mapa do Google.
-  Trocar pelo roteamento do Google exigiria ativar mais uma API paga, e o modo bicicleta do Google tem pouca cobertura no Brasil.
-  Se o FOSSGIS falhar, o app mostra uma linha reta com distância estimada.
-- **Endereços**: a busca continua no Nominatim (grátis), para não precisar ativar a Geocoding API do Google.
+- **Rotas**: Routes API do Google no modo bicicleta. Se o Google não achar rota, o app mostra uma linha reta com distância estimada.
+- **Endereços**: Places API (New) do Google (Text Search e Autocomplete), sem limitar a cidade: prefere resultados perto
+  de Florianópolis, mas acha qualquer lugar. O Google já entende texto sem acento e com erros de digitação.
 - **Oficinas do Google**: só aparecem se a API tiver `GOOGLE_PLACES_API_KEY` (sem ela a API responde 503 e o botão some). Pelos termos do Google, o app mostra "Dados: Google Maps", abre o lugar pelo `googleMapsUrl` e não guarda os resultados. Atenção: a Places API exige conta de faturamento (cartão) no Google Cloud.
 - **Tipos de alerta** (BURACO, ILUMINACAO...) são sugestões: a API aceita qualquer texto.
 - **Avaliações**: uma por ciclista em cada ponto ou oficina; enviar de novo substitui a anterior. Oficinas do Google são avaliadas pelo `placeId` (não guardamos dados do Google). Em "Minhas avaliações" aparece só o tipo do local, porque a API não devolve o nome.
