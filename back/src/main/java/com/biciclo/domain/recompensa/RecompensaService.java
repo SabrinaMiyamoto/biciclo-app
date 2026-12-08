@@ -37,6 +37,20 @@ public class RecompensaService {
                 .orElseThrow(() -> new ResourceNotFoundException("Recompensa não encontrada"));
     }
 
+    /**
+     * Todas as recompensas para o painel admin, de qualquer parceiro.
+     * Filtro opcional por situação; ordenadas pelo título.
+     */
+    public List<RecompensaResponse> listarTodas(Boolean ativa) {
+        return repository.findAll().stream()
+                .filter(r -> ativa == null || ativa.equals(Boolean.TRUE.equals(r.getAtiva())))
+                .sorted(java.util.Comparator.comparing(
+                        (Recompensa r) -> r.getTitulo() == null ? "" : r.getTitulo(),
+                        String.CASE_INSENSITIVE_ORDER))
+                .map(RecompensaResponse::from)
+                .toList();
+    }
+
     /** Recompensas do próprio parceiro, incluindo inativas e sem estoque. */
     public List<RecompensaResponse> minhas(UserPrincipal principal) {
         return repository.findByParceiroId(principal.id()).stream()

@@ -137,6 +137,47 @@ class PontoInteresseServiceTest {
         verify(repository, never()).save(any());
     }
 
+    @Test
+    void listaAdminIncluiInativosFiltraEOrdenaPelaDescricao() {
+        PontoInteresse b = poi("b", TipoPoi.BICICLETARIO, -27.5, -48.5);
+        b.setDescricao("Bicicletário UFSC");
+        b.setAtivo(false);
+        b.setOrigem("OSM");
+        PontoInteresse a = poi("a", TipoPoi.BICICLETARIO, -27.5, -48.5);
+        a.setDescricao("bicicletário Centro");
+        a.setOrigem("MANUAL");
+        PontoInteresse c = poi("c", TipoPoi.BICICLETARIO, -27.5, -48.5);
+        c.setDescricao("Terminal");
+        c.setOrigem("OSM");
+        when(repository.findAll(null, TipoPoi.BICICLETARIO)).thenReturn(List.of(b, a, c));
+
+        List<PoiResponse> todos = service.listarAdmin(null, TipoPoi.BICICLETARIO, null, " BICICLET ");
+        assertEquals(List.of("a", "b"), todos.stream().map(PoiResponse::id).toList());
+        assertFalse(todos.get(1).ativo());
+
+        List<PoiResponse> soOsm = service.listarAdmin(null, TipoPoi.BICICLETARIO, "osm", null);
+        assertEquals(List.of("b", "c"), soOsm.stream().map(PoiResponse::id).toList());
+    }
+
+    @Test
+    void reativaPoiDesativado() {
+        PontoInteresse existente = poi("p1", TipoPoi.OFICINA, -27.5, -48.5);
+        existente.setAtivo(false);
+        when(repository.findById("p1")).thenReturn(Optional.of(existente));
+        when(repository.save(any(PontoInteresse.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PoiResponse resposta = service.reativar("p1");
+
+        assertTrue(resposta.ativo());
+        assertTrue(existente.getUpdatedAt() != null);
+    }
+
+    @Test
+    void reativarPoiInexistenteDa404() {
+        when(repository.findById("x")).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class, () -> service.reativar("x"));
+    }
+
     private static PontoInteresse poi(String id, TipoPoi tipo, double lat, double lng) {
         PontoInteresse poi = new PontoInteresse();
         poi.setId(id);

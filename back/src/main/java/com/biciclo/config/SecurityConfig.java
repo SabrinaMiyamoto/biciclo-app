@@ -54,7 +54,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/health").permitAll()
                         // Catálogo público (filtragem adicional feita na camada de serviço)
-                        .requestMatchers(HttpMethod.GET, "/api/v1/pois", "/api/v1/recompensas").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pois", "/api/v1/recompensas", "/api/v1/avaliacoes").permitAll()
                         // Área administrativa: além do @PreAuthorize nos controllers
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

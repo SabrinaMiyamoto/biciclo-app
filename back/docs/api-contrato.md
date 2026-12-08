@@ -62,6 +62,8 @@ POST /api/v1/auth/firebase
 | `PUT` | `/api/v1/admin/pois/{id}` | Admin | `[OK]` |
 | `DELETE` | `/api/v1/admin/pois/{id}` | Admin | `[OK]` (soft delete) |
 | `POST` | `/api/v1/admin/pois/importar-osm` | Admin | `[OK]` (RF06) |
+| `GET` | `/api/v1/admin/pois?ativo=&tipo=&origem=&busca=` | Admin | `[OK]` (inclui desativados) |
+| `POST` | `/api/v1/admin/pois/{id}/reativar` | Admin | `[OK]` |
 
 ```
 GET /api/v1/pois?latitude=-27.59&longitude=-48.55&raio=1000
@@ -135,6 +137,31 @@ Authorization: Bearer <jwt>
 - **Termos do Google:** os resultados não são gravados no Firestore (só o
   `placeId` poderia ser guardado) e o front-end deve mostrar a atribuição
   "Google Maps" junto da lista e usar `googleMapsUrl` para abrir o lugar.
+
+## Avaliações
+
+| Método | Rota | Perfil | Status |
+|---|---|---|---|
+| `GET` | `/api/v1/avaliacoes?alvoTipo=&alvoId=` | Público | `[OK]` |
+| `GET` | `/api/v1/avaliacoes/minhas` | Ciclista | `[OK]` |
+| `PUT` | `/api/v1/avaliacoes` | Ciclista | `[OK]` (cria ou substitui a sua) |
+| `DELETE` | `/api/v1/avaliacoes/{id}` | Autor ou Admin | `[OK]` |
+
+`alvoTipo` é `POI` (alvoId = id do POI) ou `OFICINA` (alvoId = `placeId` do Google).
+Cada ciclista tem uma avaliação por alvo; o id é `ALVOTIPO:alvoId:usuarioId`.
+
+```http
+PUT /api/v1/avaliacoes
+Authorization: Bearer <token>
+
+{ "alvoTipo": "POI", "alvoId": "abc123", "nota": 5, "comentario": "Coberto e iluminado" }
+```
+
+```json
+GET /api/v1/avaliacoes?alvoTipo=POI&alvoId=abc123
+{ "alvoTipo": "POI", "alvoId": "abc123", "media": 4.5, "total": 2,
+  "avaliacoes": [ { "id": "POI:abc123:u1", "nomeUsuario": "Ana", "nota": 5, "comentario": "...", "updatedAt": "..." } ] }
+```
 
 ## Trajetos (Gamificação)
 

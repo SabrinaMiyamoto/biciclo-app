@@ -82,6 +82,7 @@ export class Alertas implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.mapa?.destruir();
     this.mapa = null;
   }
 
@@ -111,7 +112,7 @@ export class Alertas implements OnInit, AfterViewInit, OnDestroy {
   private marcar(p: Coord, centralizar = false) {
     this.local.set(p);
     if (!this.mapa) return;
-    this.marcador = this.mapa.mover(this.marcador, p, '⚠', '#c77b45');
+    this.marcador = this.mapa.mover(this.marcador, p, '⚠', '#f0773a');
     if (centralizar) this.mapa.centralizar(p, 17);
   }
 

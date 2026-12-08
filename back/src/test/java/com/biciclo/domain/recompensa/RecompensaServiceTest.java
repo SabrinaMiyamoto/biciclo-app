@@ -223,6 +223,20 @@ class RecompensaServiceTest {
         assertEquals("Recompensa não encontrada", ex.getMessage());
     }
 
+    @Test
+    void listarTodasTrazAtivasEInativasOrdenadasEFiltra() {
+        Recompensa b = recompensa("b", 10, 1, null);
+        b.setTitulo("bicicleta");
+        Recompensa a = recompensa("a", 10, 1, null);
+        a.setTitulo("Açaí");
+        a.setAtiva(false);
+        when(repository.findAll()).thenReturn(List.of(b, a));
+
+        assertEquals(List.of("a", "b"), service.listarTodas(null).stream().map(RecompensaResponse::id).toList());
+        assertEquals(List.of("b"), service.listarTodas(true).stream().map(RecompensaResponse::id).toList());
+        assertEquals(List.of("a"), service.listarTodas(false).stream().map(RecompensaResponse::id).toList());
+    }
+
     private static RecompensaRequest request(String titulo, int custo, int estoque, String expiracao) {
         RecompensaRequest request = new RecompensaRequest();
         request.setTitulo(titulo);

@@ -1,5 +1,6 @@
 package com.biciclo.domain.pontointeresse;
 
+import com.biciclo.common.enums.TipoPoi;
 import com.biciclo.common.exception.BusinessException;
 import com.biciclo.common.exception.ResourceNotFoundException;
 import com.biciclo.domain.pontointeresse.dto.PoiRequest;
@@ -8,8 +9,10 @@ import com.google.cloud.firestore.GeoPoint;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class PontoInteresseService {
@@ -42,6 +45,38 @@ public class PontoInteresseService {
                 .stream()
                 .map(PoiResponse::from)
                 .toList();
+    }
+
+    /**
+     * Lista da área admin: inclui POIs desativados e não depende de raio.
+     * Ordena pelo nome; "busca" filtra por trecho da descrição (sem diferenciar maiúsculas).
+     */
+    public List<PoiResponse> listarAdmin(Boolean ativo, TipoPoi tipo, String origem, String busca) {
+        String termo = semAcentos(busca);
+        return repository.findAll(ativo, tipo).stream()
+                .filter(poi -> poi.getLocalizacao() != null)
+                .filter(poi -> origem == null || origem.isBlank() || origem.equalsIgnoreCase(poi.getOrigem()))
+                .filter(poi -> termo.isEmpty() || semAcentos(poi.getDescricao()).contains(termo))
+                .sorted(Comparator.comparing(PontoInteresse::getDescricao,
+                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .map(PoiResponse::from)
+                .toList();
+    }
+
+    /** Minúsculas e sem acentos, para a busca achar "bicicletario" em "Bicicletário". */
+    private static String semAcentos(String texto) {
+        if (texto == null) return "";
+        return java.text.Normalizer.normalize(texto.trim(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT);
+    }
+
+    /** Desfaz o soft delete: o POI volta para a busca pública. */
+    public PoiResponse reativar(String id) {
+        PontoInteresse poi = encontrar(id);
+        poi.setAtivo(true);
+        poi.setUpdatedAt(new Date());
+        return PoiResponse.from(repository.save(poi));
     }
 
     public PoiResponse buscar(String id) {

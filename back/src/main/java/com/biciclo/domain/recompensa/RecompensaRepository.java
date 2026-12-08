@@ -53,6 +53,14 @@ public class RecompensaRepository {
                 .toList();
     }
 
+    /** Todas as recompensas, ativas e inativas, de todos os parceiros (painel admin). */
+    public List<Recompensa> findAll() {
+        QuerySnapshot snapshot = FirestoreUtils.await(firestore.collection(COLLECTION).get());
+        return snapshot.getDocuments().stream()
+                .map(doc -> doc.toObject(Recompensa.class))
+                .toList();
+    }
+
     public Optional<Recompensa> findById(String id) {
         DocumentSnapshot doc = FirestoreUtils.await(
                 firestore.collection(COLLECTION).document(id).get());

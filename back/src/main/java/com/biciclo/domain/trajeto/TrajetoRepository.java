@@ -92,4 +92,25 @@ public class TrajetoRepository {
                 .map(doc -> doc.toObject(Trajeto.class))
                 .toList();
     }
+
+    /**
+     * Soma, em metros, os trajetos APROVADOS do ciclista (progresso das conquistas).
+     * Lê só os dois campos necessários e filtra o status em memória, para não
+     * exigir índice composto no Firestore.
+     */
+    public double somaDistanciaAprovadaMetros(String ciclistaId) {
+        QuerySnapshot snapshot = FirestoreUtils.await(
+                firestore.collection(COLLECTION)
+                        .whereEqualTo("ciclistaId", ciclistaId)
+                        .select("statusAnalise", "distanciaMetros")
+                        .get());
+        double total = 0;
+        for (var doc : snapshot.getDocuments()) {
+            Double distancia = doc.getDouble("distanciaMetros");
+            if ("APROVADO".equals(doc.getString("statusAnalise")) && distancia != null) {
+                total += distancia;
+            }
+        }
+        return total;
+    }
 }
