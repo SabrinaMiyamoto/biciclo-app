@@ -251,3 +251,20 @@ Toda resposta de erro na plataforma segue estritamente o padrão (RNF05):
 1. Leia o guia de [`docs/padroes-de-codigo.md`](docs/padroes-de-codigo.md).
 2. Siga o passo a passo em [`docs/como-adicionar-um-endpoint.md`](docs/como-adicionar-um-endpoint.md).
 3. Todo novo domínio deve obrigatoriamente replicar a arquitetura dos módulos padrão `auth` e `pontointeresse`.
+
+## Publicar a API de graça (Render)
+
+O front na Vercel precisa de uma API na internet (localhost só existe no seu PC).
+
+1. Entre em https://render.com com o GitHub (plano Free, sem cartão).
+2. **New + → Blueprint** e escolha o repositório `biciclo-app` (branch `front-e-back`). Ele lê o `render.yaml` da raiz.
+3. Preencha as variáveis pedidas:
+   - `CORS_ALLOWED_ORIGINS`: o endereço do site na Vercel, ex. `https://biciclo-app.vercel.app,https://biciclo-*.vercel.app`
+   - `ADMIN_EMAILS`: seu e-mail (vira admin no login)
+   - `GOOGLE_PLACES_API_KEY`: opcional (oficinas)
+4. No serviço `biciclo-api` → **Environment → Secret Files**, adicione um arquivo chamado `firebase.json` com o conteúdo do `*-firebase-adminsdk-*.json` (nunca commite esse arquivo).
+5. Quando subir, teste `https://<seu-servico>.onrender.com/actuator/health`. Se o endereço não for `biciclo-api.onrender.com`, troque o `apiUrl` em `front/src/environments/environment.prod.ts`.
+
+Observações do plano grátis: a API "dorme" após 15 min sem uso e a primeira chamada demora ~1 min para acordar; não há Redis (o cache do OSM é opcional).
+
+Também no Firebase Console → Authentication → Settings → **Authorized domains**, adicione o domínio da Vercel; e, se a chave do Google Maps tiver restrição de referenciador, inclua `https://seu-site.vercel.app/*`.

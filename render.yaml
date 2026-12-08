@@ -1,0 +1,24 @@
+# Blueprint do Render: New + → Blueprint → escolha este repositório.
+services:
+  - type: web
+    name: biciclo-api
+    runtime: docker
+    plan: free
+    rootDir: back
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: JWT_SECRET
+        generateValue: true
+      # Endereço do site na Vercel, ex.: https://biciclo-app.vercel.app,https://biciclo-*.vercel.app
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      # Suba o JSON da conta de serviço em Environment → Secret Files com o nome firebase.json
+      - key: FIREBASE_SERVICE_ACCOUNT_PATH
+        value: /etc/secrets/firebase.json
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: GOOGLE_PLACES_API_KEY
+        sync: false
