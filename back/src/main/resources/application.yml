@@ -19,7 +19,8 @@ spring:
       timeout: 2s
 
 server:
-  port: 8080
+  # Render/Railway definem PORT; localmente fica 8080.
+  port: ${PORT:8080}
   error:
     include-message: never
 
