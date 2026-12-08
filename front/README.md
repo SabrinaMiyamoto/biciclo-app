@@ -1,6 +1,6 @@
 # Biciclo Floripa — app Angular
 
-Front-end em Angular 22 que consome a **biciclo-api** (Spring Boot, pasta `biciclo-angular`).
+Front-end em Angular 21 que consome a **biciclo-api** (Spring Boot, pasta `biciclo-angular`).
 Mapa, endereços e rotas de bicicleta: **Google Maps Platform** (Maps JavaScript API, Places API (New) e Routes API).
 Clima Open-Meteo e login Firebase Auth (plano Spark).
 
@@ -20,7 +20,8 @@ Clima Open-Meteo e login Firebase Auth (plano Spark).
 
 ## Como rodar
 
-Pré-requisito: **Node.js 24 LTS** (o Angular 22 aceita Node 22.22+ ou 24.15+).
+Pré-requisito: **Node.js 22.12 ou mais novo** (o Angular 21 aceita Node 20.19+, 22.12+ ou 24+; testado no 22.13.1).
+Se trocar de versão do Node, apague `node_modules` e rode `npm install` de novo.
 
 ```bash
 npm install

@@ -24,7 +24,8 @@
         <springdoc.version>2.7.0</springdoc.version>
         <firebase-admin.version>9.11.0</firebase-admin.version>
         <geohash.version>1.4.0</geohash.version>
-        <byte-buddy.version>1.17.7</byte-buddy.version>
+        <!-- Lombok e Byte Buddy (usado pelo Mockito nos testes) novos o bastante para o Java 25 -->
+        <byte-buddy.version>1.18.17</byte-buddy.version>
     </properties>
 
     <dependencies>
@@ -115,6 +116,7 @@
 
     <build>
         <plugins>
+            <!-- Desde o JDK 23 o javac não roda processadores de anotação sozinho: o Lombok precisa ser declarado aqui -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
