@@ -3,6 +3,9 @@ spring:
     name: biciclo-api
   profiles:
     active: dev
+  # Configuração local da máquina (fora do git): ex. caminho da chave do Firebase.
+  config:
+    import: optional:file:./application-local.yml
 
   jackson:
     default-property-inclusion: non_null
@@ -55,3 +58,5 @@ app:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+  default-produces-media-type: application/json
+  default-consumes-media-type: application/json

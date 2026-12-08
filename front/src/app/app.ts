@@ -2,15 +2,17 @@ import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
 import { NOMES_ROLE } from './core/models';
+import { AjudaInstalar, BotaoBaixarApp } from './shared/botao-baixar-app';
+import { Toasts } from './shared/toast';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, BotaoBaixarApp, AjudaInstalar, Toasts],
   template: `
     <header class="topbar">
       <a class="brand" routerLink="/" (click)="menu.set(false)">
-        <span class="brand-pin">🚲</span>
-        <span><strong>BICICLO</strong><small>FLORIPA</small></span>
+        <img class="brand-logo" src="logo-pin.png" alt="" width="36" height="46" />
+        <span><strong>BICICLO</strong><small>Floripa</small></span>
       </a>
       <button class="menu-toggle" (click)="menu.set(!menu())" aria-label="Abrir menu">☰</button>
       <nav [class.open]="menu()" (click)="menu.set(false)">
@@ -18,7 +20,7 @@ import { NOMES_ROLE } from './core/models';
         <a routerLink="/recompensas" routerLinkActive="ativo">Recompensas</a>
         @switch (auth.role()) {
           @case ('CYCLIST') {
-            <a routerLink="/pedalar" routerLinkActive="ativo">Pedalar</a>
+            <a routerLink="/meus-trajetos" routerLinkActive="ativo">Meus trajetos</a>
             <a routerLink="/alertas" routerLinkActive="ativo">Alertas</a>
           }
           @case ('PARTNER') {
@@ -29,6 +31,7 @@ import { NOMES_ROLE } from './core/models';
             <a routerLink="/admin" routerLinkActive="ativo">Administração</a>
           }
         }
+        <app-botao-baixar-app />
         @if (auth.sessao(); as s) {
           <a routerLink="/perfil" routerLinkActive="ativo" class="nav-user">
             {{ s.nome || s.email }} <small>{{ nomes[s.role] }}</small>
@@ -40,6 +43,8 @@ import { NOMES_ROLE } from './core/models';
       </nav>
     </header>
     <main><router-outlet /></main>
+    <app-ajuda-instalar />
+    <app-toasts />
     <footer class="footer">
       <span>© 2026 Biciclo Floripa · Projeto acadêmico</span>
       <span>Mapa Google Maps · Clima Open-Meteo</span>

@@ -9,10 +9,10 @@
 export const environment = {
   apiUrl: 'http://localhost:8080/api/v1',
   firebase: {
-    apiKey: 'COLE_A_WEB_API_KEY',
+    apiKey: 'AIzaSyCjGlpQJzlw9ktD6D2FiXg3QV6FFIFbjVk',
     authDomain: 'biciclo-18016.firebaseapp.com',
     projectId: 'biciclo-18016',
-    appId: 'COLE_O_APP_ID',
+    appId: '1:699018870093:web:0244f058af10ddb060cb04',
   },
   /**
    * Google Maps JavaScript API. Chave criada no Google Cloud Console (veja o README).
@@ -20,11 +20,19 @@ export const environment = {
    * mapId: 'DEMO_MAP_ID' funciona para testes; para produção crie um Map ID no console.
    */
   googleMaps: {
-    apiKey: 'COLE_A_CHAVE_DO_GOOGLE_MAPS',
+    apiKey: 'AIzaSyCwC0DkDrcZZI7rmlLlLHELyjNCl1fuGSs',
     mapId: 'DEMO_MAP_ID',
   },
   /** Mostra o botão "Simular trajeto" para testar sem sair pedalando. Use false na versão final. */
   permitirSimulacao: true,
+  /**
+   * Botão "Baixar o app".
+   * - Vazio (''): o próprio site é instalado como app (PWA), de graça e sem loja.
+   * - Preenchido: o botão abre este link (ex.: um .apk no Google Drive/GitHub Releases ou a página na Play Store).
+   */
+  app: {
+    downloadUrl: '',
+  },
   /** Centro padrão do mapa (Florianópolis). */
   centro: { latitude: -27.5954, longitude: -48.548 },
 };

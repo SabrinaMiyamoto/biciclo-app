@@ -30,6 +30,19 @@ class JwtServiceTest {
     }
 
     @Test
+    void tokenComDatasFixasEhSempreOMesmoEValido() {
+        java.time.Instant emitido = java.time.Instant.parse("2026-01-01T00:00:00Z");
+        java.time.Instant expira = java.time.Instant.parse("2099-12-31T23:59:59Z");
+
+        String a = jwtService.generateToken("1", "ana@biciclo.com", Role.ADMIN, emitido, expira);
+        String b = jwtService.generateToken("1", "ana@biciclo.com", Role.ADMIN, emitido, expira);
+
+        assertEquals(a, b);
+        assertTrue(jwtService.isValid(a));
+        assertEquals("ADMIN", jwtService.parse(a).get("role"));
+    }
+
+    @Test
     void recusaSubirSemChaveOuComChaveCurta() {
         assertThrows(IllegalStateException.class,
                 () -> new JwtService(new JwtProperties(null, 60)));

@@ -7,6 +7,7 @@ import com.biciclo.common.geo.GeoUtils;
 import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
+import com.google.cloud.firestore.Query;
 import com.google.cloud.firestore.QuerySnapshot;
 import com.google.cloud.firestore.WriteBatch;
 import org.springframework.stereotype.Repository;
@@ -69,6 +70,20 @@ public class PontoInteresseRepository {
                         .whereEqualTo("ativo", true)
                         .get());
         return snapshot.getDocuments().stream()
+                .map(doc -> doc.toObject(PontoInteresse.class))
+                .toList();
+    }
+
+    /** Lista para a área admin, inclusive inativos; filtros opcionais. */
+    public List<PontoInteresse> findAll(Boolean ativo, TipoPoi tipo) {
+        Query query = firestore.collection(COLLECTION);
+        if (ativo != null) {
+            query = query.whereEqualTo("ativo", ativo);
+        }
+        if (tipo != null) {
+            query = query.whereEqualTo("tipo", tipo);
+        }
+        return FirestoreUtils.await(query.get()).getDocuments().stream()
                 .map(doc -> doc.toObject(PontoInteresse.class))
                 .toList();
     }

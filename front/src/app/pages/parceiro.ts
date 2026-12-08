@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { RouterLink } from '@angular/router';
 import { ApiService, mensagemErro } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { Cupom, Recompensa, RecompensaRequest } from '../core/models';
@@ -10,7 +11,7 @@ const VAZIA: RecompensaRequest = { titulo: '', descricao: '', custoPontos: 50, q
 
 @Component({
   selector: 'app-parceiro',
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, RouterLink],
   template: `
     <section class="section">
       <div class="section-heading">
@@ -58,7 +59,7 @@ const VAZIA: RecompensaRequest = { titulo: '', descricao: '', custoPontos: 50, q
         <tbody>
           @for (r of lista(); track r.id) {
             <tr>
-              <td>{{ r.titulo }}</td>
+              <td><a [routerLink]="['/recompensas', r.id]">{{ r.titulo }}</a></td>
               <td>{{ r.custoPontos }}</td>
               <td>{{ r.quantidadeEstoque }}</td>
               <td>{{ r.dataExpiracao ? (r.dataExpiracao | date: 'dd/MM/yyyy') : '—' }}</td>
@@ -77,6 +78,9 @@ const VAZIA: RecompensaRequest = { titulo: '', descricao: '', custoPontos: 50, q
   `,
 })
 export class Parceiro implements OnInit {
+  /** ?editar=<id>: abre a tela já com essa recompensa no formulário (vindo do detalhe ou do admin). */
+  readonly editarId = input<string | undefined>(undefined, { alias: 'editar' });
+
   private api = inject(ApiService);
   protected auth = inject(AuthService);
   protected lista = signal<Recompensa[]>([]);
@@ -88,6 +92,9 @@ export class Parceiro implements OnInit {
 
   ngOnInit() {
     this.carregar();
+    const id = this.editarId();
+    // Busca pela API (e não pela lista): o admin pode editar recompensa de outro parceiro.
+    if (id) this.tentar(async () => this.editar(await firstValueFrom(this.api.recompensa(id))));
   }
 
   editar(r: Recompensa) {

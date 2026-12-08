@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { environment } from '../../environments/environment';
+import { BotaoBaixarApp } from '../shared/botao-baixar-app';
 
 interface Clima { temp: number; vento: number; descricao: string; icone: string }
 
@@ -18,7 +19,7 @@ const CLIMA: [number[], string, string][] = [
 
 @Component({
   selector: 'app-inicio',
-  imports: [RouterLink],
+  imports: [RouterLink, BotaoBaixarApp],
   template: `
     <section class="hero">
       <div class="hero-content">
@@ -30,8 +31,9 @@ const CLIMA: [number[], string, string][] = [
           @if (!auth.logado()) {
             <a class="button button-ghost" routerLink="/entrar">Criar conta</a>
           } @else if (auth.role() === 'CYCLIST') {
-            <a class="button button-ghost" routerLink="/pedalar">Começar a pedalar</a>
+            <a class="button button-ghost" routerLink="/meus-trajetos">Meus trajetos</a>
           }
+          <app-botao-baixar-app classe="button button-ghost" />
         </div>
       </div>
       <div class="weather-card">
@@ -50,7 +52,7 @@ const CLIMA: [number[], string, string][] = [
 
     <section class="quick-stats">
       <a routerLink="/mapa"><span class="stat-icon">⌖</span><strong>Mapa</strong><small>Rotas e pontos de apoio</small></a>
-      <a routerLink="/pedalar"><span class="stat-icon">🚴</span><strong>Pedalar</strong><small>10 pontos por km</small></a>
+      <a routerLink="/mapa"><span class="stat-icon">🚴</span><strong>Pedalar</strong><small>Trace a rota e ganhe pontos</small></a>
       <a routerLink="/recompensas"><span class="stat-icon">🎁</span><strong>Recompensas</strong><small>Troque seus pontos</small></a>
       <a routerLink="/alertas"><span class="stat-icon">⚠</span><strong>Alertas</strong><small>Avise sobre a via</small></a>
     </section>

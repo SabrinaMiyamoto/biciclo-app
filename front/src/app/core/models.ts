@@ -39,7 +39,7 @@ export interface Extrato {
   id: string;
   tipoMovimento: 'ENTRADA' | 'SAIDA';
   quantidade: number;
-  referenciaTipo: 'TRAJETO' | 'CUPOM';
+  referenciaTipo: 'TRAJETO' | 'CUPOM' | 'CONQUISTA';
   referenciaId: string;
   createdAt: string;
 }
@@ -104,6 +104,44 @@ export interface Recompensa {
   ativa: boolean;
 }
 
+export type CriterioConquista = 'DISTANCIA_TOTAL' | 'USUARIO';
+
+/** Conquista vista pelo ciclista logado (GET /conquistas). */
+export interface Conquista {
+  id: string;
+  titulo: string;
+  descricao?: string;
+  pontos: number;
+  criterio: CriterioConquista;
+  metaKm?: number | null;
+  progressoKm?: number | null;
+  reivindicada: boolean;
+  podeReivindicar: boolean;
+}
+
+/** Conquista completa, na área admin. */
+export interface ConquistaAdmin {
+  id: string;
+  titulo: string;
+  descricao?: string;
+  pontos: number;
+  criterio: CriterioConquista;
+  metaKm?: number | null;
+  emails: string[];
+  ativa: boolean;
+  createdAt?: string;
+}
+
+export interface ConquistaRequest {
+  titulo: string;
+  descricao?: string;
+  pontos: number;
+  criterio: CriterioConquista;
+  metaKm?: number | null;
+  emails?: string[];
+  ativa?: boolean;
+}
+
 export interface RecompensaRequest {
   titulo: string;
   descricao?: string;
@@ -144,6 +182,45 @@ export interface ImportacaoOsm {
   criados: number;
   atualizados: number;
   ignorados: number;
+}
+
+/** O que está sendo avaliado: um ponto do Biciclo ou uma oficina do Google (placeId). */
+export type TipoAlvoAvaliacao = 'POI' | 'OFICINA';
+
+export interface AvaliacaoRequest {
+  alvoTipo: TipoAlvoAvaliacao;
+  alvoId: string;
+  nota: number; // 1 a 5
+  comentario?: string;
+}
+
+export interface Avaliacao {
+  id: string;
+  alvoTipo: TipoAlvoAvaliacao;
+  alvoId: string;
+  usuarioId: string;
+  nomeUsuario?: string;
+  nota: number;
+  comentario?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/** GET /avaliacoes: média (null sem avaliações), total e as 50 mais recentes. */
+export interface AvaliacoesResumo {
+  alvoTipo: TipoAlvoAvaliacao;
+  alvoId: string;
+  media: number | null;
+  total: number;
+  avaliacoes: Avaliacao[];
+}
+
+/** Filtros de GET /admin/pois (todos opcionais). */
+export interface FiltroPoisAdmin {
+  ativo?: boolean;
+  tipo?: TipoPoi;
+  origem?: 'MANUAL' | 'OSM';
+  busca?: string;
 }
 
 /** Corpo de erro padronizado da API. */
