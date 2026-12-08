@@ -92,7 +92,7 @@ firebase deploy --only firestore
 
 3. **Execute a aplicação:**
    ```powershell
-   mvn spring-boot:run
+   .\mvnw spring-boot:run
    ```
 
 4. **Acesse a documentação do Swagger:**

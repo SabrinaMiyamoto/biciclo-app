@@ -6,3 +6,10 @@ app:
   jwt:
     # Chave exclusiva para desenvolvimento local. Em produção use JWT_SECRET.
     secret: ${JWT_SECRET:chave-de-desenvolvimento-local-nao-usar-em-producao-0123456789}
+  # Token fixo de testes no Swagger: defina app.dev-token.email no application-local.yml
+  # (fora do git). Sem ele, fica desligado. Veja DevTokenConfig.
+
+springdoc:
+  swagger-ui:
+    # Mantém o token do "Authorize" ao recarregar a página.
+    persist-authorization: true

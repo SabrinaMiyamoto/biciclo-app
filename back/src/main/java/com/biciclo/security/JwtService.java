@@ -39,12 +39,20 @@ public class JwtService {
 
     public String generateToken(String userId, String email, Role role) {
         Instant now = Instant.now();
+        return generateToken(userId, email, role, now, now.plus(expirationMinutes, ChronoUnit.MINUTES));
+    }
+
+    /**
+     * Emite um token com datas explícitas. Com as mesmas entradas o token é sempre
+     * o mesmo (HS256 é determinístico) — usado pelo token fixo de testes em dev.
+     */
+    public String generateToken(String userId, String email, Role role, Instant issuedAt, Instant expiration) {
         return Jwts.builder()
                 .subject(userId)
                 .claim("email", email)
                 .claim("role", role.name())
-                .issuedAt(Date.from(now))
-                .expiration(Date.from(now.plus(expirationMinutes, ChronoUnit.MINUTES)))
+                .issuedAt(Date.from(issuedAt))
+                .expiration(Date.from(expiration))
                 .signWith(key)
                 .compact();
     }

@@ -73,7 +73,8 @@ public class OpenApiConfig {
                         new Tag().name("Alertas de infraestrutura").description("Problemas na via relatados por ciclistas"),
                         new Tag().name("Admin - Alertas").description("Moderação de alertas"),
                         new Tag().name("Admin - Pontos de interesse").description("Cadastro e importação do OpenStreetMap"),
-                        new Tag().name("Admin - Usuários").description("Gestão de perfis")));
+                        new Tag().name("Admin - Usuários").description("Gestão de perfis"),
+                        new Tag().name("Admin - Recompensas").description("Todas as recompensas, de todos os parceiros")));
     }
 
     /**

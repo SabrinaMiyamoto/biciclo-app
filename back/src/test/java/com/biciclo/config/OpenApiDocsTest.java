@@ -71,7 +71,7 @@ class OpenApiDocsTest {
                     e.getKey().getMethodsCondition().getMethods().forEach(m -> doCodigo.add(m.name() + " " + path)));
         }
 
-        assertThat(doCodigo).hasSize(34);
+        assertThat(doCodigo).hasSize(41); // +6 rotas de conquistas
         assertThat(documentadas).containsAll(doCodigo);
 
         // Toda operação tem resumo e uma resposta de sucesso; os erros apontam para o ApiError.

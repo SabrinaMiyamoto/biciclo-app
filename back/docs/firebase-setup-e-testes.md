@@ -24,7 +24,7 @@
 2. Se aparecer **"projeto não encontrado"**, o projeto foi removido:
    - crie um projeto novo;
    - gere uma nova chave de conta de serviço;
-   - atualize o `.firebaserc` (campo `default`) e a variável `FIREBASE_SERVICE_ACCOUNT_PATH`;
+   - atualize o `back/.firebaserc` (campo `default`) e a variável `FIREBASE_SERVICE_ACCOUNT_PATH`;
    - descarte a chave antiga.
 
 ### 1.2 Criar o Firestore
@@ -58,13 +58,13 @@ Adicionar (além dos que já vêm):
 
 ### 1.4 Conta de serviço (chave do backend)
 
-A chave usada hoje está na raiz do projeto:
+A chave usada hoje fica **fora do repositório**, na pasta `biciclo-integrador`:
 
 ```text
-biciclo-18016-firebase-adminsdk-fbsvc-8b14fdbde2.json
+biciclo-integrador\biciclo-18016-firebase-adminsdk-fbsvc-1844bb5421.json
 ```
 
-Ela já está protegida pelo `.gitignore`, mas:
+Mesmo fora do repositório (e protegida pelo `.gitignore`):
 
 - 🔐 **recomendado rotacionar**: Console → ⚙️ Configurações do projeto → **Contas de serviço** → **Gerar nova chave privada**;
 - apague a chave antiga no Console;
@@ -90,7 +90,7 @@ As queries com filtro + ordenação exigem índices. Eles estão declarados em
 ```powershell
 npm install -g firebase-tools
 firebase login
-cd "C:\Users\1\OneDrive\Documentos\biciclo-angular"
+cd "C:\Users\1\OneDrive\Documentos\biciclo-integrador\biciclo-app\back"
 firebase use biciclo-18016
 firebase deploy --only firestore
 ```
@@ -145,12 +145,25 @@ O autocadastro só permite `CYCLIST` e `PARTNER` (proteção contra escalada de 
 
 ### 2.1 Requisitos
 
-- JDK 17+ (testado com JDK 21)
-- Maven 3.9+ (`mvn` não está no PATH desta máquina; use o Maven embutido do IntelliJ
-  ou instale o Maven)
+- JDK 17+ (testado com JDK 21 e 25), com a variável `JAVA_HOME` apontando para ele
+- Maven: não precisa instalar — use o Maven Wrapper do projeto (`.\mvnw`), que baixa o Maven na primeira vez
 - Redis (opcional — o cache ainda não é usado em nenhuma rota)
 
-### 2.2 Variáveis de ambiente
+### 2.2 Credencial do Firebase
+
+**Opção A — `application-local.yml` (recomendado em dev).** Crie `back/application-local.yml`
+(já está no `.gitignore`); a API importa esse arquivo automaticamente:
+
+```yaml
+app:
+  firebase:
+    service-account-path: C:/Users/1/OneDrive/Documentos/biciclo-integrador/biciclo-18016-firebase-adminsdk-fbsvc-1844bb5421.json
+```
+
+> Rode a API com a pasta `back` como diretório de trabalho (padrão do `mvnw` e do IntelliJ).
+> Se o arquivo existir, o valor dele prevalece sobre a variável de ambiente.
+
+**Opção B — variáveis de ambiente.**
 
 ```powershell
 $env:FIREBASE_SERVICE_ACCOUNT_PATH="C:\caminho\para\biciclo-firebase.json"
@@ -166,8 +179,8 @@ No IntelliJ: **Run → Edit Configurations → Environment variables**.
 ### 2.3 Rodar
 
 ```powershell
-cd "C:\Users\1\OneDrive\Documentos\biciclo-angular"
-mvn spring-boot:run
+cd "C:\Users\1\OneDrive\Documentos\biciclo-integrador\biciclo-app\back"
+.\mvnw spring-boot:run
 ```
 
 - API: <http://localhost:8080>
@@ -275,7 +288,19 @@ Invoke-RestMethod -Method Get `
 Sem dados cadastrados, retorna `[]`. Para popular, insira documentos na coleção
 `pontos_interesse` (o campo `geohash` é gerado pelo `save` do repository; via
 Console, preencha também `localizacao` como `GeoPoint` e `geohash` de 5 caracteres,
-ou use um script de seed).
+ou use o seed abaixo).
+
+**Seed de dados fictícios** (`config/seed/SeedDadosFicticios.java`, só no perfil dev): cria ciclistas,
+parceiros, pontos de interesse, recompensas, trajetos, cupons, extrato, alertas e avaliações em Florianópolis.
+Todos os ids começam com `seed-`, então rodar de novo não duplica nada. Os usuários fictícios não existem no
+Firebase Auth (não dá para entrar com eles).
+
+```powershell
+# popular
+.\mvnw spring-boot:run "-Dspring-boot.run.arguments=--app.seed.executar=true --app.seed.encerrar=true --spring.main.web-application-type=none"
+# apagar só o que o seed criou
+.\mvnw spring-boot:run "-Dspring-boot.run.arguments=--app.seed.remover=true --app.seed.encerrar=true --spring.main.web-application-type=none"
+```
 
 ### 3.6 Registrar trajeto aprovado
 

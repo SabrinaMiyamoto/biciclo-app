@@ -52,16 +52,23 @@ public class PontoInteresseService {
      * Ordena pelo nome; "busca" filtra por trecho da descrição (sem diferenciar maiúsculas).
      */
     public List<PoiResponse> listarAdmin(Boolean ativo, TipoPoi tipo, String origem, String busca) {
-        String termo = busca == null ? "" : busca.trim().toLowerCase(Locale.ROOT);
+        String termo = semAcentos(busca);
         return repository.findAll(ativo, tipo).stream()
                 .filter(poi -> poi.getLocalizacao() != null)
                 .filter(poi -> origem == null || origem.isBlank() || origem.equalsIgnoreCase(poi.getOrigem()))
-                .filter(poi -> termo.isEmpty() || (poi.getDescricao() != null
-                        && poi.getDescricao().toLowerCase(Locale.ROOT).contains(termo)))
+                .filter(poi -> termo.isEmpty() || semAcentos(poi.getDescricao()).contains(termo))
                 .sorted(Comparator.comparing(PontoInteresse::getDescricao,
                         Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
                 .map(PoiResponse::from)
                 .toList();
+    }
+
+    /** Minúsculas e sem acentos, para a busca achar "bicicletario" em "Bicicletário". */
+    private static String semAcentos(String texto) {
+        if (texto == null) return "";
+        return java.text.Normalizer.normalize(texto.trim(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT);
     }
 
     /** Desfaz o soft delete: o POI volta para a busca pública. */
